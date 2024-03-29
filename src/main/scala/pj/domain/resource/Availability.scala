@@ -1,13 +1,34 @@
 package pj.domain.resource
 
 import pj.domain.DomainError.InvalidAvailability
-import pj.domain.simpleTypes.SimpleTypes.*
 import pj.domain.Result
+import pj.domain.simpleTypes.SimpleTypes.*
 
-final case class Availability(start: AvailabilityDateTime, end: AvailabilityDateTime)
+final case class Availability(start: AvailabilityDateTime, end: AvailabilityDateTime, preference: AvailabilityPreference)
 
 object Availability:
-  private val errorMessage = "start datetime not before end datetime"
+  def from(start: Result[AvailabilityDateTime], end: Result[AvailabilityDateTime], preference: Result[AvailabilityPreference]): Result[Availability] =
+    for {
+      start <- start
+      end <- end
+      preference <- preference
+      availability <-
+        if (start.isBefore(end)) Right(Availability(start, end, preference))
+        else Left(InvalidAvailability("start datetime not before end datetime"))
+    } yield availability
 
-  def from(start: AvailabilityDateTime, end: AvailabilityDateTime): Result[Availability] =
-    if(end.isBefore(start) || end.isEqual(start)) Right(Availability(start, end)) else Left(InvalidAvailability(errorMessage))
+  extension (a: Availability)
+    def precedes(b: Availability): Boolean = a.end.isBefore(b.start)
+    def meets(b: Availability): Boolean = a.end.isEqual(b.start)
+    def overlaps(b: Availability): Boolean = a.start.isBefore(b.start) && a.end.isBefore(b.start)
+    def finishedBy(b: Availability): Boolean = a.start.isBefore(b.start) && a.end.isEqual(b.end)
+    def contains(b: Availability): Boolean = a.start.isBefore(b.start) && a.end.isAfter(b.end)
+    def starts(b: Availability): Boolean = a.start.isEqual(b.start) && a.end.isBefore(b.end)
+    def equals(b: Availability): Boolean = a.start.isEqual(b.start) && a.end.isEqual(b.end)
+    //converse
+    def startedBy(b: Availability): Boolean = b.starts(a)
+    def during(b: Availability): Boolean = b.contains(a)
+    def finishes(b: Availability): Boolean = b.finishedBy(a)
+    def overlappedBy(b: Availability): Boolean = b.overlaps(a)
+    def metBy(b: Availability): Boolean = b.meets(a)
+    def precededBy(b: Availability): Boolean = b.precedes(a)
