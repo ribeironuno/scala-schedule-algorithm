@@ -8,4 +8,6 @@ object IntervalAlgebraUtils:
 
   def meets(a: Availability, b: Availability): Boolean = a.end.isEqual(b.start)
 
+  def starts(a: Availability, b: Availability): Boolean = a.start.isEqual(b.start) && a.end.isBefore(b.end)
+
 
