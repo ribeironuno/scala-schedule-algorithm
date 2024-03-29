@@ -32,6 +32,7 @@ object SimpleTypes:
       def to: LocalDateTime = aDateTime
       def isBefore(a: AvailabilityDateTime): Boolean = aDateTime.isBefore(a)
       def isEqual(a: AvailabilityDateTime): Boolean = aDateTime.isEqual(a)
+      def isAfter(a: AvailabilityDateTime): Boolean = aDateTime.isAfter(a)
 
   opaque type AvailabilityPreference = Int
 
