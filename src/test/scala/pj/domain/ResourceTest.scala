@@ -6,7 +6,13 @@ import pj.domain.SimpleTypes.*
 import java.time.LocalDateTime
 
 class ResourceTest extends AnyFunSuite:
-
+  
+  test("teacher with no availabilities"):
+    val resourceId = ResourceId.from("T001")
+    val resourceName = ResourceName.from("Jose Manuel")
+    val t = Teacher.from(resourceId, resourceName, List())
+    assert(!t.fold(_ => false, _ => true))
+  
   test("teacher with one availability"):
     val preference = AvailabilityPreference.from(3)
     val start1 = AvailabilityDateTime.from(LocalDateTime.parse("2024-05-30T09:30:00"))
