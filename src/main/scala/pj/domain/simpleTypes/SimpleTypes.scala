@@ -13,11 +13,17 @@ object SimpleTypes:
     def from(rId: String): Result[ResourceId] =
       if (rId.isBlank) Left(InvalidResourceId(???)) else Right(rId)
 
+    extension (rId: ResourceId)
+      def isEqual(r: ResourceId): Boolean = r.equals(rId)
+
   opaque type ResourceName = String
 
   object ResourceName:
     def from(rName: String): Result[ResourceName] =
       if (rName.isBlank) Left(InvalidResourceName(???)) else Right(rName)
+
+    extension (rName: ResourceName)
+      def isEqual(rn: ResourceName): Boolean = rn.equals(rName)
 
   /**
    * Method from has to be reviewed
@@ -42,9 +48,9 @@ object SimpleTypes:
 
   opaque type VivaTitle = String
 
-  object VivaTile:
-    def from(vTile: String): Result[VivaTitle] =
-      if (vTile.isBlank) Left(InvalidResourceName(???)) else Right(vTile)
+  object VivaTitle:
+    def from(vTitle: String): Result[VivaTitle] =
+      if (vTitle.isBlank) Left(InvalidResourceName(???)) else Right(vTitle)
 
   opaque type VivaStudent = String
 
