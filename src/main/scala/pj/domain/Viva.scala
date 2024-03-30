@@ -1,6 +1,6 @@
 package pj.domain
 
-import pj.domain.simpleTypes.SimpleTypes.{VivaStudent, VivaTitle}
+import pj.domain.SimpleTypes.*
 
 final case class Viva private(title: VivaTitle, student: VivaStudent, jury: VivaJury)
 

@@ -1,8 +1,7 @@
 package pj.domain
 
 import org.scalatest.funsuite.AnyFunSuiteLike
-import pj.domain.resource.{Availability, External, Resource, Teacher}
-import pj.domain.simpleTypes.SimpleTypes.{AvailabilityDateTime, AvailabilityPreference, ResourceId, ResourceName}
+import pj.domain.SimpleTypes.*
 
 import java.time.LocalDateTime
 

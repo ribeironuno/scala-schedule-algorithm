@@ -1,7 +1,6 @@
 package pj.domain
 
 import pj.domain.DomainError.InvalidVivaJuryConstitution
-import pj.domain.resource.{External, Resource, Teacher}
 import pj.utils.ListOps
 
 /**
