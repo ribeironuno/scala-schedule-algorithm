@@ -8,8 +8,8 @@ import java.time.LocalDateTime
 class VivaJuryTest extends AnyFunSuiteLike:
 
   private val preference = AvailabilityPreference.from(3)
-  private val start = AvailabilityDateTime.from(LocalDateTime.parse("2024-01-01T00:00:00"))
-  private val end = AvailabilityDateTime.from(LocalDateTime.parse("2024-01-02T00:00:00"))
+  private val start = IntervalDateTime.from(LocalDateTime.parse("2024-01-01T00:00:00"))
+  private val end = IntervalDateTime.from(LocalDateTime.parse("2024-01-02T00:00:00"))
   private val availability = Availability.from(start, end, preference)
   private val availabilities = List(availability)
 
