@@ -1,8 +1,8 @@
-package pj.domain.resource
+package pj.domain
 
 import pj.domain.DomainError.InvalidAvailability
 import pj.domain.Result
-import pj.domain.simpleTypes.SimpleTypes.*
+import pj.domain.SimpleTypes.*
 
 final case class Availability private(start: AvailabilityDateTime, end: AvailabilityDateTime, preference: AvailabilityPreference)
 

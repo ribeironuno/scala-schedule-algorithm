@@ -1,8 +1,7 @@
-package pj.domain.resource
+package pj.domain
 
 import pj.domain.DomainError.InvalidAvailability
-import pj.domain.simpleTypes.SimpleTypes.*
-import pj.domain.{DomainError, Result}
+import pj.domain.SimpleTypes.{ResourceId, ResourceName}
 
 import scala.util.Right
 

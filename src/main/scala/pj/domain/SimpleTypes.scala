@@ -1,7 +1,7 @@
-package pj.domain.simpleTypes
+package pj.domain
 
-import pj.domain.Result
 import pj.domain.DomainError.*
+import pj.domain.Result
 
 import java.time.LocalDateTime
 
@@ -11,7 +11,7 @@ object SimpleTypes:
 
   object ResourceId:
     def from(rId: String): Result[ResourceId] =
-      if (rId.isBlank) Left(InvalidResourceId(???)) else Right(rId)
+      if (rId.isBlank || !rId.matches("[TE][0-9]{3}")) Left(InvalidResourceId(rId)) else Right(rId)
 
     extension (rId: ResourceId)
       def isEqual(r: ResourceId): Boolean = r.equals(rId)
@@ -20,7 +20,7 @@ object SimpleTypes:
 
   object ResourceName:
     def from(rName: String): Result[ResourceName] =
-      if (rName.isBlank) Left(InvalidResourceName(???)) else Right(rName)
+      if (rName.isBlank) Left(InvalidResourceName(rName)) else Right(rName)
 
     extension (rName: ResourceName)
       def isEqual(rn: ResourceName): Boolean = rn.equals(rName)
@@ -44,16 +44,16 @@ object SimpleTypes:
 
   object AvailabilityPreference:
     def from(aPreference: Int): Result[AvailabilityPreference] =
-      if (aPreference < 1 || aPreference > 5) Left(InvalidAvailabilityPreference(???)) else Right(aPreference)
+      if (aPreference < 1 || aPreference > 5) Left(InvalidAvailabilityPreference(s"$aPreference")) else Right(aPreference)
 
   opaque type VivaTitle = String
 
   object VivaTitle:
-    def from(vTitle: String): Result[VivaTitle] =
-      if (vTitle.isBlank) Left(InvalidResourceName(???)) else Right(vTitle)
+    def from(vTile: String): Result[VivaTitle] =
+      if (vTile.isBlank) Left(InvalidResourceName(vTile)) else Right(vTile)
 
   opaque type VivaStudent = String
 
   object VivaStudent:
     def from(vStudent: String): Result[VivaStudent] =
-      if (vStudent.isBlank) Left(InvalidVivaStudent(???)) else Right(vStudent)
+      if (vStudent.isBlank) Left(InvalidVivaStudent(vStudent)) else Right(vStudent)

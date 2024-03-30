@@ -1,9 +1,8 @@
 package pj.utils
 
 import org.scalatest.funsuite.AnyFunSuiteLike
-import pj.domain.Result
-import pj.domain.resource.Availability
-import pj.domain.simpleTypes.SimpleTypes.{AvailabilityDateTime, AvailabilityPreference}
+import pj.domain.{Availability, Result}
+import pj.domain.SimpleTypes.{AvailabilityDateTime, AvailabilityPreference}
 
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter

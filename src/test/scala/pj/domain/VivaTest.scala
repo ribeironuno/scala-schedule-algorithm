@@ -2,8 +2,7 @@ package pj.domain
 
 import org.scalatest.funsuite.AnyFunSuiteLike
 import pj.domain.DomainError.{InvalidVivaJuryConstitution, InvalidVivaStudent, InvalidVivaTitle}
-import pj.domain.resource.{Availability, External, Resource, Teacher}
-import pj.domain.simpleTypes.SimpleTypes.{AvailabilityDateTime, AvailabilityPreference, ResourceId, ResourceName, VivaStudent, VivaTitle}
+import pj.domain.SimpleTypes.{AvailabilityDateTime, AvailabilityPreference, ResourceId, ResourceName, VivaStudent, VivaTitle}
 
 import java.time.LocalDateTime
 
