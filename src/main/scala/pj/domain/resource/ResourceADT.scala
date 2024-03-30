@@ -6,11 +6,18 @@ import pj.domain.{DomainError, Result}
 
 import scala.util.Right
 
-sealed trait Resource(rId: ResourceId, rName: ResourceName, availabilities: List[Availability])
+sealed trait Resource:
+  val rId: ResourceId
+  val rName: ResourceName
+  val availabilities: List[Availability]
 
-final case class Teacher(rId: ResourceId, rName: ResourceName, availabilities: List[Availability]) extends Resource(rId, rName, availabilities: List[Availability])
+  override def equals(obj: Any): Boolean = obj match
+    case other: Resource => this.rId.isEqual(other.rId)
+    case _ => false
 
-final case class External(rId: ResourceId, rName: ResourceName, availabilities: List[Availability]) extends Resource(rId, rName, availabilities: List[Availability])
+final case class Teacher private(rId: ResourceId, rName: ResourceName, availabilities: List[Availability]) extends Resource
+
+final case class External private(rId: ResourceId, rName: ResourceName, availabilities: List[Availability]) extends Resource
 
 object Teacher:
   def from(rId: Result[ResourceId], rName: Result[ResourceName], availabilities: List[Result[Availability]]): Result[Teacher] =

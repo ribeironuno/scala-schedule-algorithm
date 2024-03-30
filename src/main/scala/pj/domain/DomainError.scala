@@ -12,3 +12,4 @@ enum DomainError:
   case InvalidAvailabilityPreference(error: String)
   case InvalidVivaTitle(error: String)
   case InvalidVivaStudent(error: String)
+  case InvalidVivaJuryConstitution(error: String)
