@@ -13,3 +13,4 @@ enum DomainError:
   case InvalidVivaTitle(error: String)
   case InvalidVivaStudent(error: String)
   case InvalidVivaJuryConstitution(error: String)
+  case InvalidScheduleViva(error: String)

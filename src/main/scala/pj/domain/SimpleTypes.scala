@@ -28,23 +28,26 @@ object SimpleTypes:
   /**
    * Method from has to be reviewed
    */
-  opaque type AvailabilityDateTime = LocalDateTime
+  opaque type IntervalDateTime = LocalDateTime
 
-  object AvailabilityDateTime:
-    def from(aDateTime: LocalDateTime): Result[AvailabilityDateTime] =
+  object IntervalDateTime:
+    def from(aDateTime: LocalDateTime): Result[IntervalDateTime] =
       Right(aDateTime)
 
-    extension (aDateTime: AvailabilityDateTime)
+    extension (aDateTime: IntervalDateTime)
       def to: LocalDateTime = aDateTime
-      def isBefore(a: AvailabilityDateTime): Boolean = aDateTime.isBefore(a)
-      def isEqual(a: AvailabilityDateTime): Boolean = aDateTime.isEqual(a)
-      def isAfter(a: AvailabilityDateTime): Boolean = aDateTime.isAfter(a)
+      def isBefore(a: IntervalDateTime): Boolean = aDateTime.isBefore(a)
+      def isEqual(a: IntervalDateTime): Boolean = aDateTime.isEqual(a)
+      def isAfter(a: IntervalDateTime): Boolean = aDateTime.isAfter(a)
 
   opaque type AvailabilityPreference = Int
 
   object AvailabilityPreference:
     def from(aPreference: Int): Result[AvailabilityPreference] =
       if (aPreference < 1 || aPreference > 5) Left(InvalidAvailabilityPreference(s"$aPreference")) else Right(aPreference)
+
+    extension (A: AvailabilityPreference)
+      def +(a: AvailabilityPreference): SchedulePreference = a + A
 
   opaque type VivaTitle = String
 
@@ -57,3 +60,12 @@ object SimpleTypes:
   object VivaStudent:
     def from(vStudent: String): Result[VivaStudent] =
       if (vStudent.isBlank) Left(InvalidVivaStudent(vStudent)) else Right(vStudent)
+
+  opaque type SchedulePreference = Int
+
+  object SchedulePreference:
+    def from(): SchedulePreference = 0
+
+    extension (S: SchedulePreference)
+      def +(s: AvailabilityPreference | SchedulePreference): SchedulePreference = s + S
+    
