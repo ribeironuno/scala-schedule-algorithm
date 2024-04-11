@@ -4,6 +4,8 @@ import pj.domain.DomainError.*
 import pj.domain.Result
 
 import java.time.LocalDateTime
+import java.time.format.DateTimeParseException
+import scala.annotation.targetName
 
 
 object SimpleTypes:
@@ -25,14 +27,14 @@ object SimpleTypes:
     extension (rName: ResourceName)
       def isEqual(rn: ResourceName): Boolean = rn.equals(rName)
 
-  /**
-   * Method from has to be reviewed
-   */
   opaque type IntervalDateTime = LocalDateTime
 
   object IntervalDateTime:
-    def from(aDateTime: LocalDateTime): Result[IntervalDateTime] =
-      Right(aDateTime)
+    def from(domainError: String => DomainError)(aDateTimeStr: String): Result[IntervalDateTime] =
+      try
+        Right(LocalDateTime.parse(aDateTimeStr))
+      catch
+        case e: DateTimeParseException => Left(domainError(aDateTimeStr))
 
     extension (aDateTime: IntervalDateTime)
       def to: LocalDateTime = aDateTime
@@ -40,14 +42,19 @@ object SimpleTypes:
       def isEqual(a: IntervalDateTime): Boolean = aDateTime.isEqual(a)
       def isAfter(a: IntervalDateTime): Boolean = aDateTime.isAfter(a)
 
-  opaque type AvailabilityPreference = Int
+  opaque type AvailabilityAgendaPreference = Int
 
-  object AvailabilityPreference:
-    def from(aPreference: Int): Result[AvailabilityPreference] =
-      if (aPreference < 1 || aPreference > 5) Left(InvalidAvailabilityPreference(s"$aPreference")) else Right(aPreference)
+  object AvailabilityAgendaPreference:
+    def from(domainError: String => DomainError)(aPreferenceStr: String): Result[AvailabilityAgendaPreference] =
+      try
+        val preferenceInt = aPreferenceStr.toInt
+        if (preferenceInt < 1 || preferenceInt > 5) Left(domainError(s"$aPreferenceStr")) else Right(preferenceInt)
+      catch
+        case e: NumberFormatException => Left(domainError(s"$aPreferenceStr"))
 
-    extension (A: AvailabilityPreference)
-      def +(a: AvailabilityPreference): SchedulePreference = a + A
+    extension (A: AvailabilityAgendaPreference)
+      @targetName("AvailabilityPreferencePlus")
+      def +(a: AvailabilityAgendaPreference): SchedulePreference = a + A
 
   opaque type VivaTitle = String
 
@@ -64,8 +71,9 @@ object SimpleTypes:
   opaque type SchedulePreference = Int
 
   object SchedulePreference:
-    def from(): SchedulePreference = 0
+    def zero: SchedulePreference = 0
 
     extension (S: SchedulePreference)
-      def +(s: AvailabilityPreference | SchedulePreference): SchedulePreference = s + S
+      @targetName("SchedulePreferencePlus")
+      def +(s: AvailabilityAgendaPreference | SchedulePreference): SchedulePreference = s + S
     

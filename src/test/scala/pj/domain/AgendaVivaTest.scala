@@ -2,7 +2,7 @@ package pj.domain
 
 import org.scalatest.funsuite.AnyFunSuiteLike
 import pj.domain.DomainError.{InvalidVivaJuryConstitution, InvalidVivaStudent, InvalidVivaTitle}
-import pj.domain.SimpleTypes.{IntervalDateTime, AvailabilityPreference, ResourceId, ResourceName, VivaStudent, VivaTitle}
+import pj.domain.SimpleTypes.{IntervalDateTime, AvailabilityAgendaPreference, ResourceId, ResourceName, VivaStudent, VivaTitle}
 
 import java.time.LocalDateTime
 
@@ -24,31 +24,31 @@ class AgendaVivaTest extends AnyFunSuiteLike:
     val title = VivaTitle.from("Title 1")
     val student = VivaStudent.from("Student")
 
-    val viva = AgendaViva.from(title, student, validVivaJury)
+    val viva = Viva.from(title, student, validVivaJury)
     assert(viva.fold(_ => false, _ => true))
 
   test("Viva is incorrect with title error"):
     val title = Left(InvalidVivaTitle("malformed"))
     val student = VivaStudent.from("Student")
 
-    val viva = AgendaViva.from(title, student, validVivaJury)
+    val viva = Viva.from(title, student, validVivaJury)
     assert(viva.fold(_ => true, _ => false))
 
   test("Viva is incorrect with student error"):
     val title = VivaTitle.from("Title 1")
     val student = Left(InvalidVivaStudent("malformed"))
 
-    val viva = AgendaViva.from(title, student, validVivaJury)
+    val viva = Viva.from(title, student, validVivaJury)
     assert(viva.fold(_ => true, _ => false))
 
   test("Viva is incorrect with jury error"):
     val title = VivaTitle.from("Title 1")
     val student = VivaStudent.from("Student")
 
-    val viva = AgendaViva.from(title, student, Left(InvalidVivaJuryConstitution("malformed")))
+    val viva = Viva.from(title, student, Left(InvalidVivaJuryConstitution("malformed")))
     assert(viva.fold(_ => true, _ => false))
 
   test("Viva is incorrect with errors on everything"):
-    val viva = AgendaViva.from(Left(InvalidVivaTitle("malformed")), Left(InvalidVivaStudent("malformed")), Left(InvalidVivaJuryConstitution("malformed")))
+    val viva = Viva.from(Left(InvalidVivaTitle("malformed")), Left(InvalidVivaStudent("malformed")), Left(InvalidVivaJuryConstitution("malformed")))
     assert(viva.fold(_ => true, _ => false))
 

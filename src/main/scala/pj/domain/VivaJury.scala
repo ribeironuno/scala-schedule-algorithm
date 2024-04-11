@@ -1,7 +1,7 @@
 package pj.domain
 
 import pj.domain.DomainError.InvalidVivaJuryConstitution
-import pj.utils.ListOps
+import pj.domain.services.ListService.hasDuplicates
 
 /**
  * The viva jury is a a set of resources (teacher or external persons), each of which has a role in the viva.
@@ -13,21 +13,16 @@ import pj.utils.ListOps
  *
  * Note: Each teacher, external person can have only one role.
  */
-final case class VivaJury private(president: Teacher, advisor: Teacher, coAdvisors: List[Resource], supervisors: List[External])
+final case class VivaJury private(president: Teacher,
+                                  advisor: Teacher,
+                                  coAdvisors: List[Resource],
+                                  supervisors: List[External])
+
 
 object VivaJury:
 
-  private def hasDuplicateResources(president: Teacher, advisor: Teacher, coAdvisors: List[Resource], supervisors: List[External]): Boolean =
-    val merge: List[Resource] = president :: advisor :: coAdvisors ::: supervisors
-    merge.toSet.size != merge.size
-
-  def from(president: Result[Teacher], advisor: Result[Teacher], coAdvisors: List[Result[Resource]], supervisors: List[Result[External]]): Result[VivaJury] =
-    for {
-      president <- president
-      advisor <- advisor
-      coAdvisors <- ListOps.turnIntoResultList(coAdvisors)
-      supervisors <- ListOps.turnIntoResultList(supervisors)
-      result <- if (hasDuplicateResources(president, advisor, coAdvisors, supervisors))
-        Left(InvalidVivaJuryConstitution("there is duplication of resources in the viva jury"))
-      else Right(VivaJury(president, advisor, coAdvisors, supervisors))
-    } yield result
+  def from(president: Teacher, advisor: Teacher, coAdvisors: List[Resource], supervisors: List[External]): Result[VivaJury] =
+    if (hasDuplicates(president :: advisor :: coAdvisors ::: supervisors))
+      Left(InvalidVivaJuryConstitution("there is duplicates of resources on the different positions of the jury viva"))
+    else
+      Right(VivaJury(president, advisor, coAdvisors, supervisors))

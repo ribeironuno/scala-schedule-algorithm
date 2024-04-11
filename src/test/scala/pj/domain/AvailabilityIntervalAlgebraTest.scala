@@ -2,7 +2,7 @@ package pj.domain
 
 import org.scalatest.funsuite.AnyFunSuiteLike
 import pj.domain
-import pj.domain.SimpleTypes.{IntervalDateTime, AvailabilityPreference}
+import pj.domain.SimpleTypes.{IntervalDateTime, AvailabilityAgendaPreference}
 import pj.domain.Result
 
 import java.time.LocalDateTime
