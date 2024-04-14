@@ -7,6 +7,7 @@ sealed trait Interval:
   val start: IntervalDateTime
   val end: IntervalDateTime
 
+// todo: perguntar se esta lógica é válida
 final case class TimeInterval private(override val start: IntervalDateTime,
                               override val end: IntervalDateTime) extends Interval
 
