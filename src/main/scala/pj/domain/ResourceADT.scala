@@ -20,6 +20,7 @@ final case class Teacher private(override val rId: ResourceId, override val rNam
 
 final case class External private(override val rId: ResourceId, override val rName: ResourceName, override val availabilities: List[AvailabilityAgenda]) extends Resource
 
+// todo: perguntar se Result[Boolean] é válido
 private object ResourceOps:
   def isResourceValid(domainError: String => DomainError)(rId: ResourceId, rName: ResourceName, availabilities: List[AvailabilityAgenda]): Result[Boolean] =
     if (availabilities.sizeIs == 0)
