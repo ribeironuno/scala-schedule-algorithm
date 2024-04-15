@@ -3,7 +3,7 @@ package pj.domain
 import pj.domain.DomainError.*
 import pj.domain.Result
 
-import java.time.LocalDateTime
+import java.time.{LocalDateTime, LocalTime}
 import java.time.format.DateTimeParseException
 import scala.annotation.targetName
 
@@ -76,4 +76,12 @@ object SimpleTypes:
     extension (S: SchedulePreference)
       @targetName("SchedulePreferencePlus")
       def +(s: AvailabilityAgendaPreference | SchedulePreference): SchedulePreference = s + S
-    
+
+  opaque type AgendaDuration = LocalTime
+
+  object AgendaDuration:
+    def from(aDuration: String): Result[AgendaDuration] =
+      try
+        Right(LocalTime.parse(aDuration))
+      catch
+        case e: DateTimeParseException => Left(InvalidAgendaDuration(aDuration))
