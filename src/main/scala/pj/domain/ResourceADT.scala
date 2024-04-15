@@ -23,7 +23,7 @@ final case class External private(override val rId: ResourceId, override val rNa
 // todo: perguntar se Result[Boolean] é válido
 private object ResourceOps:
   def isResourceValid(domainError: String => DomainError)(rId: ResourceId, rName: ResourceName, availabilities: List[AvailabilityAgenda]): Result[Boolean] =
-    if (availabilities.sizeIs == 0)
+    if (availabilities.isEmpty)
       Left(domainError(availabilities.toString()))
     else if (availabilities.sizeIs == 1 || availabilities.sortWith((c, n) => c.start.isBefore(n.end))
       .zip(availabilities.drop(1)).count((c, n) => !precedes(c, n) && !meets(c, n)) == 0)

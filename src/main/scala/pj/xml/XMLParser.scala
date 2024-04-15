@@ -21,7 +21,8 @@ object XMLParser:
       externals   <- externals(externalsn)
       vivasn      <- fromNode(xml, "vivas")
       vivas       <- vivas(teachers, externals)(vivasn)
-    } yield Agenda(aduration, vivas, teachers:::externals)
+      agenda      <- Agenda.from(aduration, vivas, teachers:::externals)
+    } yield agenda
 
   private def agendaDuration(xml: Node): Result[AgendaDuration] =
     for {
@@ -109,7 +110,7 @@ object XMLParser:
       advisor       <- tl.find(_.rId.equals(advisorid)).fold(Left(XMLError("Advisor match not found")))(advisor => Right(advisor))
       coadvisors    <- coadvisors(tl++el)(xml)
       supervisors   <- supervisors(el)(xml)
-      vivajury      <- VivaJury.from(president, advisor, List(), List())
+      vivajury      <- VivaJury.from(president, advisor, coadvisors, supervisors)
     } yield vivajury
 
   private def viva(tl: List[Teacher], el: List[External])(xml: Node): Result[Viva] =
