@@ -1,14 +1,15 @@
 package pj.domain.services
 
 import pj.domain.Interval
+import pj.domain.services.ListService.*
 
 object IntervalService:
 
-  def precedes(a: Interval, b: Interval): Boolean = a.start.isBefore(b.start)
+  def precedes(a: Interval, b: Interval): Boolean = a.start.isBefore(b.start) && a.end.isBefore(b.start)
 
   def meets(a: Interval, b: Interval): Boolean = a.end.isEqual(b.start)
 
-  def overlaps(a: Interval, b: Interval): Boolean = a.start.isBefore(b.start) && a.end.isBefore(b.start)
+  def overlaps(a: Interval, b: Interval): Boolean = a.start.isBefore(b.start) && a.end.isAfter(b.start) && b.end.isAfter(a.end)
 
   def finishedBy(a: Interval, b: Interval): Boolean = a.start.isBefore(b.start) && a.end.isEqual(b.end)
 
@@ -30,5 +31,22 @@ object IntervalService:
   def metBy(a: Interval, b: Interval): Boolean = meets(b, a)
 
   def precededBy(a: Interval, b: Interval): Boolean = precedes(b, a)
+
+  /**
+   * Given a list of Intervals, checks if they have intersections conflicts.
+   * E.g: A(10h00-11h00), B(10h30-11h00) -> has conflicts
+   * E.g: A(10h00-11h00), B(11h00-12h00) -> doesn't has conflicts
+   *
+   * @param intervalList List of intervals
+   * @return Boolean saying if has or not conflicts
+   */
+  def hasIntersectionsConflicts(intervalList: List[Interval]): Boolean =
+    val orderedList = ListService.orderList(intervalList)
+    val hasInvalidIntervals: Boolean = orderedList.sliding(2).exists:
+      case List(a, b) => !IntervalService.precedes(a, b)
+      case List(_) => false // only one element
+      case _ => true // empty list
+
+    hasInvalidIntervals
 
 

@@ -3,7 +3,7 @@ package pj.domain
 import pj.domain.*
 import pj.domain.DomainError.InvalidTeacherAvailability
 import pj.domain.SimpleTypes.{ResourceId, ResourceName}
-import pj.domain.services.IntervalService.{meets, precedes}
+import pj.domain.services.IntervalService.{hasIntersectionsConflicts, meets, precedes}
 
 import scala.util.Right
 
@@ -23,13 +23,9 @@ final case class External private(override val rId: ResourceId, override val rNa
 // todo: perguntar se Result[Boolean] é válido
 private object ResourceOps:
   def isResourceValid(domainError: String => DomainError)(rId: ResourceId, rName: ResourceName, availabilities: List[AvailabilityAgenda]): Result[Boolean] =
-    if (availabilities.sizeIs == 0)
-      Left(domainError(availabilities.toString()))
-    else if (availabilities.sizeIs == 1 || availabilities.sortWith((c, n) => c.start.isBefore(n.end))
-      .zip(availabilities.drop(1)).count((c, n) => !precedes(c, n) && !meets(c, n)) == 0)
-      Right(true)
-    else
-      Left(domainError(availabilities.toString()))
+    if (availabilities.isEmpty) Left(domainError(availabilities.toString()))
+    if (hasIntersectionsConflicts(availabilities)) Left(domainError(availabilities.toString()))
+    else Right(true)
 
 object Teacher:
   def from(rId: ResourceId, rName: ResourceName, availabilities: List[AvailabilityAgenda]): Result[Teacher] =
