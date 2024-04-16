@@ -1,109 +1,197 @@
-//package pj.domain
-//
-//import org.scalatest.funsuite.AnyFunSuiteLike
-//import pj.domain.SimpleTypes.*
-//
-//import java.time.LocalDateTime
-//
-//class VivaJuryTest extends AnyFunSuiteLike:
-//
-//  private val preference = AvailabilityPreference.from(3)
-//  private val start = IntervalDateTime.from(LocalDateTime.parse("2024-01-01T00:00:00"))
-//  private val end = IntervalDateTime.from(LocalDateTime.parse("2024-01-02T00:00:00"))
-//  private val availability = Availability.from(start, end, preference)
-//  private val availabilities = List(availability)
-//
-//  test("Viva jury is correct with 1 of each and 2 coAdvisors"):
-//    val president = Teacher.from(ResourceId.from("T001"), ResourceName.from("Name"), availabilities)
-//
-//    val advisor = Teacher.from(ResourceId.from("T002"), ResourceName.from("Name"), availabilities)
-//
-//    val coAdvisorE = External.from(ResourceId.from("E001"), ResourceName.from("Name"), availabilities)
-//    val coAdvisorT = Teacher.from(ResourceId.from("T003"), ResourceName.from("Name"), availabilities)
-//    val coAdvisorList: List[Result[Resource]] = List(coAdvisorE, coAdvisorT)
-//
-//    val superAdvisor = External.from(ResourceId.from("E002"), ResourceName.from("Name"), availabilities)
-//
-//    val vivaJury = VivaJury.from(president, advisor, coAdvisorList, List(superAdvisor))
-//    assert(vivaJury.fold(_ => false, _ => true))
-//
-//  test("Viva jury is correct with empty lists"):
-//    val president = Teacher.from(ResourceId.from("T001"), ResourceName.from("Name"), availabilities)
-//
-//    val advisor = Teacher.from(ResourceId.from("T002"), ResourceName.from("Name"), availabilities)
-//
-//    val vivaJury = VivaJury.from(president, advisor, List(), List())
-//    assert(vivaJury.fold(_ => false, _ => true))
-//
-//  test("Viva jury is correct with 6 on each list of each type"):
-//    val president = Teacher.from(ResourceId.from("T001"), ResourceName.from("Name"), availabilities)
-//
-//    val advisor = Teacher.from(ResourceId.from("T002"), ResourceName.from("Name"), availabilities)
-//
-//    val coAdvisorE1 = External.from(ResourceId.from("E001"), ResourceName.from("Name"), availabilities)
-//    val coAdvisorE2 = External.from(ResourceId.from("E002"), ResourceName.from("Name"), availabilities)
-//    val coAdvisorE3 = External.from(ResourceId.from("E003"), ResourceName.from("Name"), availabilities)
-//    val coAdvisorT1 = Teacher.from(ResourceId.from("T004"), ResourceName.from("Name"), availabilities)
-//    val coAdvisorT2 = Teacher.from(ResourceId.from("T005"), ResourceName.from("Name"), availabilities)
-//    val coAdvisorT3 = Teacher.from(ResourceId.from("T006"), ResourceName.from("Name"), availabilities)
-//    val coAdvisorList: List[Result[Resource]] = List(coAdvisorE1, coAdvisorE2, coAdvisorE3, coAdvisorT1, coAdvisorT2, coAdvisorT3)
-//
-//    val superAdvisor1 = External.from(ResourceId.from("E004"), ResourceName.from("Name"), availabilities)
-//    val superAdvisor2 = External.from(ResourceId.from("E005"), ResourceName.from("Name"), availabilities)
-//    val superAdvisor3 = External.from(ResourceId.from("E006"), ResourceName.from("Name"), availabilities)
-//    val superAdvisor4 = External.from(ResourceId.from("E007"), ResourceName.from("Name"), availabilities)
-//    val superAdvisor5 = External.from(ResourceId.from("E008"), ResourceName.from("Name"), availabilities)
-//    val superAdvisor6 = External.from(ResourceId.from("E009"), ResourceName.from("Name"), availabilities)
-//    val superAdvisorList = List(superAdvisor1, superAdvisor2, superAdvisor3, superAdvisor4, superAdvisor5, superAdvisor6)
-//
-//
-//    val vivaJury = VivaJury.from(president, advisor, coAdvisorList, superAdvisorList)
-//    assert(vivaJury.fold(_ => false, _ => true))
-//
-//
-//  test("Viva jury is incorrect with president and advisor being equals, and emppty list"):
-//    val president = Teacher.from(ResourceId.from("T001"), ResourceName.from("Name"), availabilities)
-//
-//    val vivaJury = VivaJury.from(president, president, List(), List())
-//    assert(vivaJury.fold(_ => true, _ => false))
-//
-//  test("Viva jury is incorrect coAdvisors repeated"):
-//    val president = Teacher.from(ResourceId.from("T001"), ResourceName.from("Name"), availabilities)
-//
-//    val advisor = Teacher.from(ResourceId.from("T002"), ResourceName.from("Name"), availabilities)
-//
-//    val coAdvisorE1 = External.from(ResourceId.from("E001"), ResourceName.from("Name"), availabilities)
-//    val coAdvisorT1 = Teacher.from(ResourceId.from("T004"), ResourceName.from("Name"), availabilities)
-//    val coAdvisorList: List[Result[Resource]] = List(coAdvisorE1, coAdvisorE1, coAdvisorE1, coAdvisorT1, coAdvisorT1, coAdvisorT1)
-//
-//    val vivaJury = VivaJury.from(president, advisor, coAdvisorList, List())
-//    assert(vivaJury.fold(_ => true, _ => false))
-//
-//  test("Viva jury is incorrect supervisors repeated"):
-//    val president = Teacher.from(ResourceId.from("T001"), ResourceName.from("Name"), availabilities)
-//
-//    val advisor = Teacher.from(ResourceId.from("T002"), ResourceName.from("Name"), availabilities)
-//
-//    val superAdvisor1 = External.from(ResourceId.from("E004"), ResourceName.from("Name"), availabilities)
-//    val superAdvisor6 = External.from(ResourceId.from("E009"), ResourceName.from("Name"), availabilities)
-//    val superAdvisorList = List(superAdvisor1, superAdvisor1, superAdvisor6, superAdvisor6, superAdvisor6, superAdvisor6)
-//
-//    val vivaJury = VivaJury.from(president, advisor, List(), superAdvisorList)
-//    assert(vivaJury.fold(_ => true, _ => false))
-//
-//  test("Viva jury is incorrect with coAdvisors and superAdvisors sharing same resource"):
-//    val president = Teacher.from(ResourceId.from("T001"), ResourceName.from("Name"), availabilities)
-//
-//    val advisor = Teacher.from(ResourceId.from("T002"), ResourceName.from("Name"), availabilities)
-//
-//    val external1 = External.from(ResourceId.from("E001"), ResourceName.from("Name"), availabilities)
-//    val external2 = External.from(ResourceId.from("E002"), ResourceName.from("Name"), availabilities)
-//    val external3 = External.from(ResourceId.from("E003"), ResourceName.from("Name"), availabilities)
-//
-//    val coAdvisorList: List[Result[Resource]] = List(external1)
-//    val superAdvisorList = List(external2, external3, external1)
-//
-//    val vivaJury = VivaJury.from(president, advisor, coAdvisorList, superAdvisorList)
-//    assert(vivaJury.fold(_ => true, _ => false))
-//
-//
+package pj.domain
+
+import org.scalatest.funsuite.AnyFunSuiteLike
+import pj.domain.SimpleTypes.*
+import pj.domain.DomainError.*
+
+class VivaJuryTest extends AnyFunSuiteLike:
+
+  test("Viva jury is correct with 1 of each and 2 coAdvisors"):
+    val result = for {
+      preference    <- AvailabilityAgendaPreference.from(InvalidAvailabilityAgendaPreference.apply)("3")
+      start         <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-01-01T00:00:00")
+      end           <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-01-02T00:00:00")
+      timeInterval  <- TimeInterval.from(start, end)
+      availability  <- Right(AvailabilityAgenda(timeInterval, preference))
+
+      teacher1id    <- ResourceId.from("T001")
+      teacher1name  <- ResourceName.from("Teacher 001")
+      president     <- Teacher.from(teacher1id, teacher1name, List(availability))
+
+      teacher2id    <- ResourceId.from("T002")
+      teacher2name  <- ResourceName.from("Teacher 002")
+      advisor       <- Teacher.from(teacher2id, teacher2name, List(availability))
+
+      external1id   <- ResourceId.from("E001")
+      external1name <- ResourceName.from("External 001")
+      coadvisorE    <- External.from(external1id, external1name, List(availability))
+
+      teacher3id    <- ResourceId.from("T003")
+      teacher3name  <- ResourceName.from("Teacher 003")
+      coadvisorT    <- Teacher.from(teacher3id, teacher3name, List(availability))
+
+      external2id   <- ResourceId.from("E002")
+      external2name <- ResourceName.from("External 002")
+      supervisor    <- External.from(external2id, external2name, List(availability))
+
+      vj            <- VivaJury.from(president, advisor, List(coadvisorE, coadvisorT), List(supervisor))
+    } yield vj
+
+    result match
+      case Left(_) => assert(false)
+      case Right(vj) => assert(true)
+
+
+  test("Viva jury is correct with empty lists"):
+    val result = for {
+      preference    <- AvailabilityAgendaPreference.from(InvalidAvailabilityAgendaPreference.apply)("3")
+      start         <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-01-01T00:00:00")
+      end           <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-01-02T00:00:00")
+      timeInterval  <- TimeInterval.from(start, end)
+      availability  <- Right(AvailabilityAgenda(timeInterval, preference))
+
+      teacher1id    <- ResourceId.from("T001")
+      teacher1name  <- ResourceName.from("Teacher 001")
+      president     <- Teacher.from(teacher1id, teacher1name, List(availability))
+
+      teacher2id    <- ResourceId.from("T002")
+      teacher2name  <- ResourceName.from("Teacher 002")
+      advisor       <- Teacher.from(teacher2id, teacher2name, List(availability))
+      vj            <- VivaJury.from(president, advisor, List(), List())
+    } yield vj
+
+    result match
+      case Left(_) => assert(false)
+      case Right(vj) => assert(true)
+
+
+  test("Viva jury is correct with 2 on each list of each type"):
+    val result = for {
+      preference    <- AvailabilityAgendaPreference.from(InvalidAvailabilityAgendaPreference.apply)("3")
+      start         <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-01-01T00:00:00")
+      end           <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-01-02T00:00:00")
+      timeInterval  <- TimeInterval.from(start, end)
+      availability  <- Right(AvailabilityAgenda(timeInterval, preference))
+
+      teacher1id    <- ResourceId.from("T001")
+      teacher1name  <- ResourceName.from("Teacher 001")
+      president     <- Teacher.from(teacher1id, teacher1name, List(availability))
+
+      t2id          <- ResourceId.from("T002")
+      t2name        <- ResourceName.from("Teacher 002")
+      advisor       <- Teacher.from(t2id, t2name, List(availability))
+
+      e1id          <- ResourceId.from("E001")
+      e1name        <- ResourceName.from("External 001")
+      coadvisorE1   <- External.from(e1id, e1name, List(availability))
+
+      t3id          <- ResourceId.from("T003")
+      t3name        <- ResourceName.from("Teacher 003")
+      coadvisorT3   <- Teacher.from(t3id, t3name, List(availability))
+
+      e2id          <- ResourceId.from("E002")
+      e2name        <- ResourceName.from("External 002")
+      supervisorE2  <- External.from(e2id, e2name, List(availability))
+
+      e3id          <- ResourceId.from("E003")
+      e3name        <- ResourceName.from("External 003")
+      supervisorE3  <- External.from(e3id, e3name, List(availability))
+
+      vj            <- VivaJury.from(president, advisor, List(coadvisorE1, coadvisorT3), List(supervisorE2, supervisorE3))
+    } yield vj
+
+    result match
+      case Left(_) => assert(false)
+      case Right(vj) => assert(true)
+
+
+  test("Viva jury is incorrect with president and advisor being equals, and empty list"):
+    val result = for {
+      preference    <- AvailabilityAgendaPreference.from(InvalidAvailabilityAgendaPreference.apply)("3")
+      start         <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-01-01T00:00:00")
+      end           <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-01-02T00:00:00")
+      timeInterval  <- TimeInterval.from(start, end)
+      availability  <- Right(AvailabilityAgenda(timeInterval, preference))
+
+      teacher1id    <- ResourceId.from("T001")
+      teacher1name  <- ResourceName.from("Teacher 001")
+      teacher1      <- Teacher.from(teacher1id, teacher1name, List(availability))
+
+      vj            <- VivaJury.from(teacher1, teacher1, List(), List())
+    } yield vj
+
+    result match
+      case Left(_) => assert(true)
+      case Right(vj) => assert(false)
+
+
+  test("Viva jury is incorrect coAdvisors repeated"):
+    val result = for {
+      preference    <- AvailabilityAgendaPreference.from(InvalidAvailabilityAgendaPreference.apply)("3")
+      start         <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-01-01T00:00:00")
+      end           <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-01-02T00:00:00")
+      timeInterval  <- TimeInterval.from(start, end)
+      availability  <- Right(AvailabilityAgenda(timeInterval, preference))
+
+      teacher1id    <- ResourceId.from("T001")
+      teacher1name  <- ResourceName.from("Teacher 001")
+      teacher1      <- Teacher.from(teacher1id, teacher1name, List(availability))
+
+      e1id          <- ResourceId.from("E001")
+      e1name        <- ResourceName.from("External 001")
+      coadvisorE1   <- External.from(e1id, e1name, List(availability))
+
+      vj            <- VivaJury.from(teacher1, teacher1, List(coadvisorE1, coadvisorE1), List())
+    } yield vj
+
+    result match
+      case Left(_) => assert(true)
+      case Right(vj) => assert(false)
+
+
+  test("Viva jury is incorrect supervisors repeated"):
+    val result = for {
+      preference    <- AvailabilityAgendaPreference.from(InvalidAvailabilityAgendaPreference.apply)("3")
+      start         <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-01-01T00:00:00")
+      end           <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-01-02T00:00:00")
+      timeInterval  <- TimeInterval.from(start, end)
+      availability  <- Right(AvailabilityAgenda(timeInterval, preference))
+
+      teacher1id    <- ResourceId.from("T001")
+      teacher1name  <- ResourceName.from("Teacher 001")
+      teacher1      <- Teacher.from(teacher1id, teacher1name, List(availability))
+
+      e3id          <- ResourceId.from("E003")
+      e3name        <- ResourceName.from("External 003")
+      supervisorE3  <- External.from(e3id, e3name, List(availability))
+
+      vj            <- VivaJury.from(teacher1, teacher1, List(), List(supervisorE3, supervisorE3))
+    } yield vj
+
+    result match
+      case Left(_) => assert(true)
+      case Right(vj) => assert(false)
+
+
+  test("Viva jury is incorrect with coAdvisors and supervisors sharing same resource"):
+    val result = for {
+      preference    <- AvailabilityAgendaPreference.from(InvalidAvailabilityAgendaPreference.apply)("3")
+      start         <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-01-01T00:00:00")
+      end           <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-01-02T00:00:00")
+      timeInterval  <- TimeInterval.from(start, end)
+      availability  <- Right(AvailabilityAgenda(timeInterval, preference))
+
+      teacher1id    <- ResourceId.from("T001")
+      teacher1name  <- ResourceName.from("Teacher 001")
+      teacher1      <- Teacher.from(teacher1id, teacher1name, List(availability))
+
+      e1id          <- ResourceId.from("E001")
+      e1name        <- ResourceName.from("External 001")
+      externalE1    <- External.from(e1id, e1name, List(availability))
+
+      vj            <- VivaJury.from(teacher1, teacher1, List(externalE1), List(externalE1))
+    } yield vj
+
+    result match
+      case Left(_) => assert(true)
+      case Right(vj) => assert(false)
