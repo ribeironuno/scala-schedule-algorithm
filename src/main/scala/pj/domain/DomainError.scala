@@ -21,3 +21,4 @@ enum DomainError:
   case InvalidVivasList(error: String)
   case InvalidResourcesList(error: String)
   case InvalidAvailabilityAgendaPreference(error: String)
+  case InvalidAvailabilitySchedulePreference(error: String)

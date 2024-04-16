@@ -4,6 +4,7 @@ import pj.domain.SimpleTypes.AgendaDuration
 import pj.domain.DomainError.*
 import pj.domain.services.ListService.*
 
+// todo: terceiro argumento não é preciso?
 final case class Agenda private(duration: AgendaDuration,
                                 vivas: List[Viva],
                                 resources: List[Resource])
