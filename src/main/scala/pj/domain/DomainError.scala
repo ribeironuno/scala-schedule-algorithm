@@ -17,6 +17,7 @@ enum DomainError:
   case InvalidVivaJuryConstitution(error: String)
   case InvalidScheduleViva(error: String)
   case InvalidSchedule(error: String)
-  case InvalidAgendaDuration(error: String)
+  case InvalidVivaDuration(error: String)
   case InvalidVivasList(error: String)
   case InvalidResourcesList(error: String)
+  case ImpossibleIntersection(error: String)

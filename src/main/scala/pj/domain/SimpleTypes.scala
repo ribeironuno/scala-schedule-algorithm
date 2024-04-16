@@ -3,7 +3,7 @@ package pj.domain
 import pj.domain.DomainError.*
 import pj.domain.Result
 
-import java.time.{LocalDateTime, LocalTime}
+import java.time.{LocalDateTime, LocalTime, Duration}
 import java.time.format.DateTimeParseException
 import scala.annotation.targetName
 
@@ -77,11 +77,16 @@ object SimpleTypes:
       @targetName("SchedulePreferencePlus")
       def +(s: AvailabilityAgendaPreference | SchedulePreference): SchedulePreference = s + S
 
-  opaque type AgendaDuration = LocalTime
+  opaque type VivaDuration = LocalTime
 
-  object AgendaDuration:
-    def from(aDuration: String): Result[AgendaDuration] =
+  object VivaDuration:
+    def from(vDuration: String): Result[VivaDuration] =
       try
-        Right(LocalTime.parse(aDuration))
+        Right(LocalTime.parse(vDuration))
       catch
-        case e: DateTimeParseException => Left(InvalidAgendaDuration(aDuration))
+        case e: DateTimeParseException => Left(InvalidVivaDuration(vDuration))
+
+    extension(v: VivaDuration) // todo: perguntar se posso fazer isto
+      def fitsInto(a: IntervalDateTime, b: IntervalDateTime): Boolean =
+        try  v.minusSeconds(Duration.between(a, b).toSeconds).toSecondOfDay <= 0
+        catch case _ => false

@@ -1,7 +1,7 @@
 package pj.xml
 
 import pj.domain.DomainError.XMLError
-import pj.domain.SimpleTypes.{AgendaDuration, AvailabilityAgendaPreference, IntervalDateTime, ResourceId, ResourceName, VivaStudent, VivaTitle}
+import pj.domain.SimpleTypes.{VivaDuration, AvailabilityAgendaPreference, IntervalDateTime, ResourceId, ResourceName, VivaStudent, VivaTitle}
 import pj.domain.{Agenda, AvailabilityAgenda, External, Resource, Result, Teacher, TimeInterval, Viva, VivaJury}
 import pj.xml.XML.{fromAttribute, fromNode, traverse}
 
@@ -24,10 +24,10 @@ object XMLParser:
       agenda      <- Agenda.from(aduration, vivas, teachers:::externals)
     } yield agenda
 
-  private def agendaDuration(xml: Node): Result[AgendaDuration] =
+  private def agendaDuration(xml: Node): Result[VivaDuration] =
     for {
       ads <- fromAttribute(xml, "duration")
-      ad  <- AgendaDuration.from(ads)
+      ad  <- VivaDuration.from(ads)
     } yield ad
 
   private def availability(xml: Node): Result[AvailabilityAgenda] =

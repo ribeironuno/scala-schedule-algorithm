@@ -1,6 +1,6 @@
-package pj.domain
-
-import org.scalatest.funsuite.AnyFunSuite
-
-class ScheduleVivaTest extends AnyFunSuite:
-  ???
+//package pj.domain
+//
+//import org.scalatest.funsuite.AnyFunSuite
+//
+//class ScheduleVivaTest extends AnyFunSuite:
+//  ???
