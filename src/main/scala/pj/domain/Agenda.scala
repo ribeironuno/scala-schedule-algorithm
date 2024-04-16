@@ -1,16 +1,16 @@
 package pj.domain
 
-import pj.domain.SimpleTypes.AgendaDuration
+import pj.domain.SimpleTypes.VivaDuration
 import pj.domain.DomainError.*
 import pj.domain.services.ListService.*
 
 // todo: terceiro argumento não é preciso?
-final case class Agenda private(duration: AgendaDuration,
+final case class Agenda private(duration: VivaDuration,
                                 vivas: List[Viva],
                                 resources: List[Resource])
 
 object Agenda:
-  def from(duration: AgendaDuration, vivas: List[Viva], resources: List[Resource]): Result[Agenda] =
+  def from(duration: VivaDuration, vivas: List[Viva], resources: List[Resource]): Result[Agenda] =
     if(vivas.isEmpty) Left(InvalidVivasList("Vivas list is empty"))
     else if(hasDuplicatedValue(vivas, _.student)) Left(InvalidVivasList("Vivas list has duplicated students ids"))
     else if(hasDuplicatedValue(vivas, _.title)) Left(InvalidVivasList("Vivas list has duplicated titles"))

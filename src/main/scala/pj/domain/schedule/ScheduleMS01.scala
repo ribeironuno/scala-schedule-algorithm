@@ -1,10 +1,10 @@
 package pj.domain.schedule
 
 import scala.xml.Elem
-import pj.domain.*
+import pj.domain.Result
 
 
-object ScheduleMS01 extends ScheduleMS:
+object ScheduleMS01 extends Schedule:
 
   // TODO: Create the code to implement a functional domain model for schedule creation
   //       Use the xml.XML code to handle the xml elements
