@@ -45,7 +45,7 @@ object IntervalService:
     val hasInvalidIntervals: Boolean = orderedList.sliding(2).exists:
       case List(a, b) => !IntervalService.precedes(a, b)
       case List(_) => false // only one element
-      case _ => true // empty list
+      case _ => false // empty list
 
     hasInvalidIntervals
 

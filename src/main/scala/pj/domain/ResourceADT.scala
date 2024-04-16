@@ -1,7 +1,7 @@
 package pj.domain
 
 import pj.domain.*
-import pj.domain.DomainError.InvalidTeacherAvailability
+import pj.domain.DomainError.{InvalidTeacherAvailability, InvalidExternalAvailability}
 import pj.domain.SimpleTypes.{ResourceId, ResourceName}
 import pj.domain.services.IntervalService.{hasIntersectionsConflicts, meets, precedes}
 
@@ -23,8 +23,8 @@ final case class External private(override val rId: ResourceId, override val rNa
 // todo: perguntar se Result[Boolean] é válido
 private object ResourceOps:
   def isResourceValid(domainError: String => DomainError)(rId: ResourceId, rName: ResourceName, availabilities: List[AvailabilityAgenda]): Result[Boolean] =
-    if (availabilities.isEmpty) Left(domainError(availabilities.toString()))
-    if (hasIntersectionsConflicts(availabilities)) Left(domainError(availabilities.toString()))
+    if (availabilities.isEmpty) Left(domainError("empty availabilities"))
+    else if (hasIntersectionsConflicts(availabilities)) Left(domainError(availabilities.toString()))
     else Right(true)
 
 object Teacher:
@@ -33,4 +33,4 @@ object Teacher:
 
 object External:
   def from(rId: ResourceId, rName: ResourceName, availabilities: List[AvailabilityAgenda]): Result[External] =
-    ResourceOps.isResourceValid(InvalidTeacherAvailability.apply)(rId, rName, availabilities).map(_ => External(rId, rName, availabilities))
+    ResourceOps.isResourceValid(InvalidExternalAvailability.apply)(rId, rName, availabilities).map(_ => External(rId, rName, availabilities))
