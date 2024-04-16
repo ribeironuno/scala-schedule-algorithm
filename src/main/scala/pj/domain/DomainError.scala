@@ -20,3 +20,4 @@ enum DomainError:
   case InvalidVivaDuration(error: String)
   case InvalidVivasList(error: String)
   case InvalidResourcesList(error: String)
+  case ImpossibleIntersection(error: String)
