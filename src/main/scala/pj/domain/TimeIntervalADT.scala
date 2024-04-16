@@ -3,13 +3,19 @@ package pj.domain
 import pj.domain.DomainError.InvalidTimeInterval
 import pj.domain.SimpleTypes.{AvailabilityAgendaPreference, IntervalDateTime, SchedulePreference}
 
-sealed trait Interval:
+sealed trait Interval extends Ordered[Interval]:
   val start: IntervalDateTime
   val end: IntervalDateTime
 
+
+  override def compare(that: Interval): Int =
+    if (start.isEqual(that.start)) 0
+    else if (start.isBefore(that.start)) -1
+    else 1
+
 // todo: perguntar se esta lógica é válida
 final case class TimeInterval private(override val start: IntervalDateTime,
-                              override val end: IntervalDateTime) extends Interval
+                                      override val end: IntervalDateTime) extends Interval
 
 final case class AvailabilityAgenda(timeInterval: TimeInterval,
                                     preference: AvailabilityAgendaPreference) extends Interval:
