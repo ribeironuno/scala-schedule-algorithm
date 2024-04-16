@@ -77,11 +77,11 @@ object SimpleTypes:
       @targetName("SchedulePreferencePlus")
       def +(s: AvailabilityAgendaPreference | SchedulePreference): SchedulePreference = s + S
 
-  opaque type AgendaDuration = LocalTime
+  opaque type VivaDuration = LocalTime
 
-  object AgendaDuration:
-    def from(aDuration: String): Result[AgendaDuration] =
+  object VivaDuration:
+    def from(vDuration: String): Result[VivaDuration] =
       try
-        Right(LocalTime.parse(aDuration))
+        Right(LocalTime.parse(vDuration))
       catch
-        case e: DateTimeParseException => Left(InvalidAgendaDuration(aDuration))
+        case e: DateTimeParseException => Left(InvalidVivaDuration(vDuration))
