@@ -3,6 +3,7 @@ package pj.domain
 import org.scalatest.funsuite.AnyFunSuiteLike
 import pj.domain.DomainError.XMLError
 import pj.domain.SimpleTypes.*
+import pj.domain.xml.XMLWriter
 
 import scala.xml.Utility
 

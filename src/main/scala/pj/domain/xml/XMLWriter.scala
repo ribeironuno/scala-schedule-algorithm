@@ -1,6 +1,7 @@
-package pj.domain
+package pj.domain.xml
 
 import pj.domain.SimpleTypes.*
+import pj.domain.{DomainError, Resource, Schedule, ScheduleViva}
 
 import scala.xml.{Elem, Node}
 

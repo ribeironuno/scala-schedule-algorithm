@@ -29,7 +29,7 @@ class ListServiceTest extends AnyFunSuiteLike:
 
       l <- Right(List(ti1, ti3, ti2))
 
-      ordered <- Right(ListService.orderList(l))
+      ordered <- Right(ListService.sortList(l))
 
       assertion <- Right(ordered shouldBe List(ti1, ti2, ti3))
 
@@ -57,7 +57,7 @@ class ListServiceTest extends AnyFunSuiteLike:
 
       l <- Right(List(ti3, ti1, ti2))
 
-      ordered <- Right(ListService.orderList(l))
+      ordered <- Right(ListService.sortList(l))
 
       isCorrect <- Right(ordered shouldBe List(ti1, ti2, ti3))
 
@@ -85,7 +85,7 @@ class ListServiceTest extends AnyFunSuiteLike:
 
       l <- Right(List(ti3, ti1, ti2))
 
-      ordered <- Right(ListService.orderList(l))
+      ordered <- Right(ListService.sortList(l))
 
       isCorrect <- Right(ordered shouldBe List(ti3, ti1, ti2))
     } yield isCorrect
