@@ -18,7 +18,7 @@ object ScheduleMS01 extends Schedule:
   //       Refer to https://github.com/scala/scala-xml/wiki/XML-Processing for xml creation
   def create(xml: Elem): Result[Elem] =
     val agenda = XMLToDomain.parseToDomain(xml)
-    val writer = DomainToXML.scheduleToXml("../../../files/schedule.xsd")
+    val writer = DomainToXML.scheduleToXml("../../schedule.xsd")
 
     agenda match
       case Right(a) =>
@@ -29,7 +29,7 @@ object ScheduleMS01 extends Schedule:
           case Some(e) =>
             Left(e)
           case _ =>
-            ScheduleDomain.from(result._1, result._2) match
+            ScheduleDomain.from(result._1.sortBy(sv => sv.aSchedule), result._2) match
               case Right(sd) =>
                 Right(writer(sd))
               case Left(e) =>

@@ -25,9 +25,9 @@ object ScheduleService:
         else if (overlaps(a, b) && d.fitsInto(b.start, a.end))
           buildIntersection(b.start, a.end, a.preference + b.preference)
         else if ((finishedBy(a, b) || contains(a, b) || IntervalService.equals(a, b) || startedBy(a, b)) && d.fitsInto(b.start, b.end))
-          Right(b)
+          Right(AvailabilitySchedule(b.timeInterval, a.preference + b.preference))
         else if ((starts(a, b) || during(a, b) || finishes(a, b)) && d.fitsInto(a.start, a.end))
-          Right(a)
+          Right(AvailabilitySchedule(a.timeInterval, a.preference + b.preference))
         else if (overlappedBy(a, b) && d.fitsInto(a.start, b.end))
           buildIntersection(a.start, b.end, a.preference + b.preference)
         else Left(ImpossibleIntersection("")) // todo: perguntar se este erro pode não ter mensagem
