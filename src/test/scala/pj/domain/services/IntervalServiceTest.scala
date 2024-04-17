@@ -1,87 +1,147 @@
-package pj.domain
+package pj.domain.services
 
 import org.scalatest.funsuite.AnyFunSuiteLike
-import pj.domain.DomainError.*
+import pj.domain.DomainError.InvalidVivaJuryConstitution
 import pj.domain.SimpleTypes.*
-import pj.domain.services.IntervalService
-import java.time.LocalDateTime
-import scala.collection.immutable.HashMap
+import pj.domain.services.IntervalService.hasIntersectionsConflicts
+import pj.domain.{DomainError, TimeInterval}
 
 class IntervalServiceTest extends AnyFunSuiteLike:
 
-  
-  test("return an empty HashMap when input HashMap is empty"):
-    val hm = HashMap.empty[ResourceId, List[TimeInterval]]
-    val aa = for {
-      t1 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T10:00:00")
-      t2 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T12:00:00")
-      ti1 <- TimeInterval.from(t1, t2)
-      ap <- AvailabilityAgendaPreference.from(InvalidAvailabilityAgendaPreference.apply)("5")
-    } yield AvailabilityAgenda(ti1, ap)
+  test("hasIntersectionsConflicts is correct for TimeInterval 1 - spaced times"):
+    val result = for {
 
-    aa match
-      case Right(agenda) => assert(IntervalService.removeAvailabilitiesFromResources(agenda, hm) == HashMap.empty)
-      case Left(_) => fail("Failed to create AvailabilityAgenda")
+      idt1 <- IntervalDateTime.from(InvalidVivaJuryConstitution.apply)("2024-05-30T09:30:00")
+      idt2 <- IntervalDateTime.from(InvalidVivaJuryConstitution.apply)("2024-05-30T10:30:00")
+
+      idt3 <- IntervalDateTime.from(InvalidVivaJuryConstitution.apply)("2024-05-30T12:30:00")
+      idt4 <- IntervalDateTime.from(InvalidVivaJuryConstitution.apply)("2024-05-30T15:30:00")
+
+      idt5 <- IntervalDateTime.from(InvalidVivaJuryConstitution.apply)("2024-05-30T16:00:00")
+      idt6 <- IntervalDateTime.from(InvalidVivaJuryConstitution.apply)("2024-05-30T16:30:00")
+
+      ti1 <- TimeInterval.from(idt1, idt2)
+      ti2 <- TimeInterval.from(idt3, idt4)
+      ti3 <- TimeInterval.from(idt5, idt6)
+
+      l <- Right(List(ti3, ti2, ti1))
+    } yield l
+
+    result match
+      case Left(_) => assert(false)
+      case Right(l) => assert(!hasIntersectionsConflicts(l))
+
+  test("hasIntersectionsConflicts is correct for TimeInterval 2 - close times"):
+    val result = for {
+
+      idt1 <- IntervalDateTime.from(InvalidVivaJuryConstitution.apply)("2024-05-30T09:30:00")
+      idt2 <- IntervalDateTime.from(InvalidVivaJuryConstitution.apply)("2024-05-30T10:30:00")
+
+      idt3 <- IntervalDateTime.from(InvalidVivaJuryConstitution.apply)("2024-05-30T10:31:00")
+      idt4 <- IntervalDateTime.from(InvalidVivaJuryConstitution.apply)("2024-05-30T15:30:00")
+
+      idt5 <- IntervalDateTime.from(InvalidVivaJuryConstitution.apply)("2024-05-30T15:31:00")
+      idt6 <- IntervalDateTime.from(InvalidVivaJuryConstitution.apply)("2024-05-30T16:30:00")
+
+      ti1 <- TimeInterval.from(idt1, idt2)
+      ti2 <- TimeInterval.from(idt3, idt4)
+      ti3 <- TimeInterval.from(idt5, idt6)
+
+      l <- Right(List(ti3, ti2, ti1))
+    } yield l
+
+    result match
+      case Left(_) => assert(false)
+      case Right(l) => assert(!hasIntersectionsConflicts(l))
+
+  test("hasIntersectionsConflicts is correct for TimeInterval 3 - list with one element"):
+    val result = for {
+
+      idt1 <- IntervalDateTime.from(InvalidVivaJuryConstitution.apply)("2024-05-30T09:30:00")
+      idt2 <- IntervalDateTime.from(InvalidVivaJuryConstitution.apply)("2024-05-30T10:30:00")
+
+      ti1 <- TimeInterval.from(idt1, idt2)
+
+      l <- Right(List(ti1))
+    } yield l
+
+    result match
+      case Left(_) => assert(false)
+      case Right(l) => assert(!hasIntersectionsConflicts(l))
+
+  test("hasIntersectionsConflicts is correct for TimeInterval 3 - empty list"):
+    assert(!hasIntersectionsConflicts(List()))
+
+  test("hasIntersectionsConflicts is incorrect for TimeInterval 1 - conflicts on all"):
+    val result = for {
+
+      idt1 <- IntervalDateTime.from(InvalidVivaJuryConstitution.apply)("2024-05-30T09:30:00")
+      idt2 <- IntervalDateTime.from(InvalidVivaJuryConstitution.apply)("2024-05-30T13:30:00")
+
+      idt3 <- IntervalDateTime.from(InvalidVivaJuryConstitution.apply)("2024-05-30T12:30:00")
+      idt4 <- IntervalDateTime.from(InvalidVivaJuryConstitution.apply)("2024-05-30T15:30:00")
+
+      idt5 <- IntervalDateTime.from(InvalidVivaJuryConstitution.apply)("2024-05-30T14:30:00")
+      idt6 <- IntervalDateTime.from(InvalidVivaJuryConstitution.apply)("2024-05-30T16:30:00")
+
+      ti1 <- TimeInterval.from(idt1, idt2)
+      ti2 <- TimeInterval.from(idt3, idt4)
+      ti3 <- TimeInterval.from(idt5, idt6)
+
+      l <- Right(List(ti3, ti2, ti1))
+    } yield l
+
+    result match
+      case Left(_) => assert(false)
+      case Right(l) => assert(hasIntersectionsConflicts(l))
+
+  test("hasIntersectionsConflicts is incorrect for TimeInterval 2 - conflicts on half"):
+    val result = for {
+
+      idt1 <- IntervalDateTime.from(InvalidVivaJuryConstitution.apply)("2024-05-30T09:00:00")
+      idt2 <- IntervalDateTime.from(InvalidVivaJuryConstitution.apply)("2024-05-30T10:00:00")
+
+      idt3 <- IntervalDateTime.from(InvalidVivaJuryConstitution.apply)("2024-05-30T11:00:00")
+      idt4 <- IntervalDateTime.from(InvalidVivaJuryConstitution.apply)("2024-05-30T12:00:00")
+
+      idt5 <- IntervalDateTime.from(InvalidVivaJuryConstitution.apply)("2024-05-30T11:30:00")
+      idt6 <- IntervalDateTime.from(InvalidVivaJuryConstitution.apply)("2024-05-30T13:00:00")
+
+      idt7 <- IntervalDateTime.from(InvalidVivaJuryConstitution.apply)("2024-05-30T14:00:00")
+      idt8 <- IntervalDateTime.from(InvalidVivaJuryConstitution.apply)("2024-05-30T16:00:00")
+
+      ti1 <- TimeInterval.from(idt1, idt2)
+      ti2 <- TimeInterval.from(idt3, idt4)
+      ti3 <- TimeInterval.from(idt5, idt6)
+      ti4 <- TimeInterval.from(idt7, idt8)
+
+      l <- Right(List(ti3, ti2, ti1, ti4))
+    } yield l
+
+    result match
+      case Left(_) => assert(false)
+      case Right(l) => assert(hasIntersectionsConflicts(l))
+
+  test("hasIntersectionsConflicts is incorrect for TimeInterval 2 - conflicts by seconds"):
+    val result = for {
+
+      idt1 <- IntervalDateTime.from(InvalidVivaJuryConstitution.apply)("2024-05-30T09:00:00")
+      idt2 <- IntervalDateTime.from(InvalidVivaJuryConstitution.apply)("2024-05-30T10:00:00")
+
+      idt3 <- IntervalDateTime.from(InvalidVivaJuryConstitution.apply)("2024-05-30T09:59:59")
+      idt4 <- IntervalDateTime.from(InvalidVivaJuryConstitution.apply)("2024-05-30T12:00:00")
+
+      ti1 <- TimeInterval.from(idt1, idt2)
+      ti2 <- TimeInterval.from(idt3, idt4)
+
+      l <- Right(List(ti1, ti2))
+    } yield l
+
+    result match
+      case Left(_) => assert(false)
+      case Right(l) => assert(hasIntersectionsConflicts(l))
 
 
-  test("return the same HashMap when AvailabilitySchedule does not overlap with any TimeInterval in the HashMap"):
-    val hm = HashMap("resource1" -> List(TimeInterval.from(IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T10:00:00").right.get, IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T12:00:00").right.get).right.get))
-    val aa = for {
-      t1 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T14:00:00")
-      t2 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T16:00:00")
-      ti1 <- TimeInterval.from(t1, t2)
-      ap <- AvailabilityAgendaPreference.from(InvalidAvailabilityAgendaPreference.apply)("5")
-    } yield AvailabilityAgenda(ti1, ap)
 
-    aa match
-      case Right(agenda) => assert(IntervalService.removeAvailabilitiesFromResources(agenda, hm) == hm)
-      case Left(_) => fail("Failed to create AvailabilityAgenda")
 
-  test("remove the overlapping TimeInterval from the HashMap"):
-    val hm = HashMap("resource1" -> List(TimeInterval.from(IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T10:00:00").right.get, IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T12:00:00").right.get).right.get))
-    val aa = for {
-      t1 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T10:00:00")
-      t2 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T12:00:00")
-      ti1 <- TimeInterval.from(t1, t2)
-      ap <- AvailabilityAgendaPreference.from(InvalidAvailabilityAgendaPreference.apply)("5")
-    } yield AvailabilityAgenda(ti1, ap)
 
-    aa match
-      case Right(agenda) => assert(IntervalService.removeAvailabilitiesFromResources(agenda, hm) == HashMap.empty)
-      case Left(_) => fail("Failed to create AvailabilityAgenda")
-
-  test("split the overlapping TimeInterval into two TimeIntervals in the HashMap"):
-    val hm = HashMap("resource1" -> List(TimeInterval.from(IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T10:00:00").right.get, IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T14:00:00").right.get).right.get))
-    val aa = for {
-      t1 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T11:00:00")
-      t2 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T13:00:00")
-      ti1 <- TimeInterval.from(t1, t2)
-      ap <- AvailabilityAgendaPreference.from(InvalidAvailabilityAgendaPreference.apply)("5")
-    } yield AvailabilityAgenda(ti1, ap)
-
-    aa match
-      case Right(agenda) =>
-        val expected = HashMap("resource1" -> List(TimeInterval.from(IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T10:00:00").right.get, IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T11:00:00").right.get).right.get, TimeInterval.from(IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T13:00:00").right.get, IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T14:00:00").right.get).right.get))
-        assert(IntervalService.removeAvailabilitiesFromResources(agenda, hm) == expected)
-      case Left(_) => fail("Failed to create AvailabilityAgenda")
-
-  test("handle multiple ResourceIds in the HashMap"):
-    val hm = HashMap(
-      "resource1" -> List(TimeInterval.from(IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T10:00:00").right.get, IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T14:00:00").right.get).right.get),
-      "resource2" -> List(TimeInterval.from(IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T16:00:00").right.get, IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T18:00:00").right.get).right.get)
-    )
-    val aa = for {
-      t1 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T11:00:00")
-      t2 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T13:00:00")
-      ti1 <- TimeInterval.from(t1, t2)
-      ap <- AvailabilityAgendaPreference.from(InvalidAvailabilityAgendaPreference.apply)("5")
-    } yield AvailabilityAgenda(ti1, ap)
-
-    aa match
-      case Right(agenda) =>
-        val expected = HashMap(
-          "resource1" -> List(TimeInterval.from(IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T10:00:00").right.get, IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T11:00:00").right.get).right.get, TimeInterval.from(IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T13:00:00").right.get, IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T14:00:00").right.get).right.get),
-          "resource2" -> List(TimeInterval.from(IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T16:00:00").right.get, IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T18:00:00").right.get).right.get)
-        )
-        assert(IntervalService.removeAvailabilitiesFromResources(agenda, hm) == expected)
-      case Left(_) => fail("Failed to create AvailabilityAgenda")
