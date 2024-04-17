@@ -55,6 +55,7 @@ object SimpleTypes:
     extension (A: AvailabilityAgendaPreference)
       @targetName("AvailabilityPreferencePlus")
       def +(a: AvailabilityAgendaPreference): SchedulePreference = a + A
+      def to(): SchedulePreference = A
 
   opaque type VivaTitle = String
 

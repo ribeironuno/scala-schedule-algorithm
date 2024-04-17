@@ -1,17 +1,15 @@
-package pj.xml
+package pj.domain.xml
 
 import pj.domain.DomainError.XMLError
-import pj.domain.SimpleTypes.{VivaDuration, AvailabilityAgendaPreference, IntervalDateTime, ResourceId, ResourceName, VivaStudent, VivaTitle}
-import pj.domain.{Agenda, AvailabilityAgenda, External, Resource, Result, Teacher, TimeInterval, Viva, VivaJury}
+import pj.domain.SimpleTypes.*
+import pj.domain.*
 import pj.xml.XML.{fromAttribute, fromNode, traverse}
 
-import scala.xml.{Node, XML}
+import scala.xml.{Elem, Node, XML}
 
 object XMLParser:
 
-  def parseToDomain(xmlString: String): Result[Agenda] =
-    val xml = XML.loadString(xmlString)
-
+  def parseToDomain(xml: Elem): Result[Agenda] =
     for {
       aduration   <- agendaDuration(xml)
       resourcesn  <- fromNode(xml, "resources")

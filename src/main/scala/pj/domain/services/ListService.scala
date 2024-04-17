@@ -10,7 +10,7 @@ object ListService:
   def hasDuplicatedValue[T](list: List[T], selector: T => Any): Boolean =
     list.distinctBy(selector).size != list.size
 
-  def orderList[T: Ordering](l: List[T]): List[T] =
+  def sortList[T: Ordering](l: List[T]): List[T] =
     l.sortWith((s, t) => s.compare(t) < 0)
 
 
