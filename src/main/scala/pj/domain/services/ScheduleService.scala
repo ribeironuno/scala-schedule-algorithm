@@ -4,9 +4,9 @@ import pj.domain.{AvailabilityAgenda, AvailabilitySchedule, Interval, Result, Ti
 import pj.domain.SimpleTypes.{AvailabilityAgendaPreference, IntervalDateTime, ResourceId, SchedulePreference, VivaDuration}
 import pj.domain.DomainError.*
 import pj.domain.services.IntervalService.*
+import pj.domain.services.ListService.sortList
 
 import scala.annotation.tailrec
-import scala.collection.immutable.HashMap
 
 object ScheduleService:
   private def intersections(a: List[AvailabilitySchedule], b: List[AvailabilitySchedule],
@@ -30,7 +30,7 @@ object ScheduleService:
           Right(a)
         else if (overlappedBy(a, b) && d.fitsInto(a.start, b.end))
           buildIntersection(a.start, b.end, a.preference + b.preference)
-        else Left(ImpossibleIntersection(""))
+        else Left(ImpossibleIntersection("")) // todo: perguntar se este erro pode não ter mensagem
 
       // a acaba depois de b
       def excludeFromNextIteration(a: Interval, b: Interval): Boolean =
@@ -42,11 +42,11 @@ object ScheduleService:
 
       if (excludeFromNextIteration(e, h))
         intersection match
-          case Right(x) => (x +: acc1, acc2.filter(e => e != h)) // e=(08h00, 12h00)  h=(07h45, 12h00)
+          case Right(x) => (acc1 ::: List(x), acc2.filter(e => e != h)) // e=(08h00, 12h00)  h=(07h45, 12h00)
           case _ => (acc1, acc2.filter(e => e != h)) // e=(08h00, 12h00)  h=(06h45, 07h00)
       else
         intersection match // todo: problema -> nao dar break e não excluir da proxima iteração
-          case Right(x) => (x +: acc1, acc2) // e=(08h00, 12h00)  h=(11h00, 14h00)
+          case Right(x) => (acc1 ::: List(x), acc2) // e=(08h00, 12h00)  h=(11h00, 14h00)
           case _ => (acc1, acc2) // e=(08h00, 12h00)  h=(12h00, 14h00)
 
     // a acaba antes de b
@@ -74,8 +74,8 @@ object ScheduleService:
   private def intersectionsRecursive(a: List[List[AvailabilitySchedule]], i: List[AvailabilitySchedule],
                                      d: VivaDuration): List[AvailabilitySchedule] =
     a match
-      case h :: Nil => ListService.sortList(intersections(i, h, d, true))
-      case h :: t => intersectionsRecursive(t, ListService.sortList(intersections(i, h, d, false)), d)
+      case h :: Nil => intersections(i, h, d, true)
+      case h :: t => intersectionsRecursive(t, intersections(i, h, d, false), d)
       case _ => i
 
   /**
@@ -128,7 +128,7 @@ object ScheduleService:
   def rebuildAvailabilitiesMap(i: Interval, hm: Map[ResourceId, List[AvailabilityAgenda]]): Map[ResourceId, List[AvailabilityAgenda]] =
     hm.flatten((r, a) => Map(r -> a.foldLeft(List[AvailabilityAgenda]())((acc, e) => {
       if (IntervalService.contains(e, i))
-        e +: acc
+        acc ::: List(e)
       else
-        removeTimeIntervalFromInterval(e, i) ::: acc
+        sortList(removeTimeIntervalFromInterval(e, i) ::: acc)
     }))).toMap
