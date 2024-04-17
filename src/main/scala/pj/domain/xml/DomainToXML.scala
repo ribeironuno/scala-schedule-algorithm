@@ -3,9 +3,12 @@ package pj.domain.xml
 import pj.domain.SimpleTypes.*
 import pj.domain.{DomainError, Resource, Schedule, ScheduleViva}
 
+import java.time.format.DateTimeFormatter
 import scala.xml.{Elem, Node}
 
-object XMLWriter:
+object DomainToXML:
+
+  val formatter = DateTimeFormatter.ISO_LOCAL_DATE_TIME
 
   def superAdvisorToXml(r: Resource): Elem =
       <supervisor name={r.rName.toString}/>
@@ -14,9 +17,11 @@ object XMLWriter:
       <coadvisor name={r.rName.toString}/>
 
   def vivaToXml(sViva: ScheduleViva): Elem =
-    <viva student={sViva.viva.student.toString} title={sViva.viva.title.toString} start={sViva.aSchedule.start.toString} end={sViva.aSchedule.end.toString} preference={sViva.aSchedule.preference.toString}>
+    <viva student={sViva.viva.student.toString} title={sViva.viva.title.toString} start={sViva.aSchedule.start.to.format(formatter)} end={sViva.aSchedule.end.to.format(formatter)} preference={sViva.aSchedule.preference.toString}>
       <president name={sViva.viva.jury.president.rName.toString}/>
-      <advisor name={sViva.viva.jury.advisor.rName.toString}/>{sViva.viva.jury.coAdvisors.map(superAdvisorToXml)}{sViva.viva.jury.supervisors.map(coAdvisorToXml)}
+      <advisor name={sViva.viva.jury.advisor.rName.toString}/>
+      {sViva.viva.jury.coAdvisors.map(superAdvisorToXml)}
+      {sViva.viva.jury.supervisors.map(coAdvisorToXml)}
     </viva>
 
   def scheduleToXml(xsd: String)(schedule: Schedule): Elem =

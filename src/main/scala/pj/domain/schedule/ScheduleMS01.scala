@@ -4,7 +4,7 @@ import pj.domain.SimpleTypes.{ResourceId, SchedulePreference, VivaDuration}
 
 import scala.xml.Elem
 import pj.domain.{AvailabilityAgenda, DomainError, Result, ScheduleViva, Viva, VivaJury, Schedule as ScheduleDomain}
-import pj.domain.xml.{XMLParser, XMLWriter}
+import pj.domain.xml.{XMLToDomain, DomainToXML}
 import pj.domain.services.ScheduleService.*
 import pj.io.FileIO
 import pj.domain.services.ListService.sortList
@@ -18,9 +18,9 @@ object ScheduleMS01 extends Schedule:
   //       Use the xml.XML code to handle the xml elements
   //       Refer to https://github.com/scala/scala-xml/wiki/XML-Processing for xml creation
   def create(xml: Elem): Result[Elem] =
-    val agenda = XMLParser.parseToDomain(xml)
-    val writer = XMLWriter.scheduleToXml("../../../files/schedule.xsd")
-    val errorWriter = XMLWriter.errorToXml("../../../files/scheduleError.xsd")
+    val agenda = XMLToDomain.parseToDomain(xml)
+    val writer = DomainToXML.scheduleToXml("../../../files/schedule.xsd")
+    val errorWriter = DomainToXML.errorToXml("../../../files/scheduleError.xsd")
     val outputFile = "../../../files/test/ms01/"
 
     agenda match

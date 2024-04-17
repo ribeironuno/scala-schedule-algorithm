@@ -7,7 +7,7 @@ import pj.xml.XML.{fromAttribute, fromNode, traverse}
 
 import scala.xml.{Elem, Node, XML}
 
-object XMLParser:
+object XMLToDomain:
 
   def parseToDomain(xml: Elem): Result[Agenda] =
     for {

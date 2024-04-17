@@ -3,11 +3,12 @@ package pj.domain
 import org.scalatest.funsuite.AnyFunSuiteLike
 import pj.domain.DomainError.XMLError
 import pj.domain.SimpleTypes.*
-import pj.domain.xml.XMLWriter
+import pj.domain.xml.DomainToXML
 
+import java.time.LocalDateTime
 import scala.xml.Utility
 
-class XMLSaveTest extends AnyFunSuiteLike:
+class XMLWriterTest extends AnyFunSuiteLike:
 
   test("XMLWriter of schedule is correct"):
     val result = for {
@@ -88,12 +89,12 @@ class XMLSaveTest extends AnyFunSuiteLike:
       case Right(r) =>
         val excepted =
           <schedule xsi:noNamespaceSchemaLocation="../../schedule.xsd" totalPreference="5" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
-            <viva student="Student 1" title="Viva 1" start="2024-05-30T09:00" end="2024-05-30T10:00" preference="5">
+            <viva student="Student 1" title="Viva 1" start="2024-05-30T09:00:00" end="2024-05-30T10:00:00" preference="5">
               <president name="Teacher 1"/>
               <advisor name="Teacher 2"/>
               <coadvisor name="External 1"/>
             </viva>
-            <viva student="Student 2" title="Viva 2" start="2024-05-30T11:00" end="2024-05-30T12:00" preference="5">
+            <viva student="Student 2" title="Viva 2" start="2024-05-30T11:00:00" end="2024-05-30T12:00:00" preference="5">
               <president name="Teacher 1"/>
               <advisor name="Teacher 2"/>
               <supervisor name="External 2"/>
@@ -101,12 +102,11 @@ class XMLSaveTest extends AnyFunSuiteLike:
             </viva>
           </schedule>
 
-        val out = XMLWriter.scheduleToXml("../../schedule.xsd")(r)
+        val out = DomainToXML.scheduleToXml("../../schedule.xsd")(r)
         assert(Utility.trim(excepted) == Utility.trim(out))
 
   test("XMLWriter of error is correct"):
     val excepted = <error xsi:noNamespaceSchemaLocation="../../schedule.xsd" message="XMLError(error)" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"/>
-
-    val out = XMLWriter.errorToXml("../../schedule.xsd")(XMLError("error"))
+    val out = DomainToXML.errorToXml("../../schedule.xsd")(XMLError("error"))
     assert(Utility.trim(excepted) == Utility.trim(out))
 
