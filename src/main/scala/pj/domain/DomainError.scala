@@ -23,4 +23,4 @@ enum DomainError:
   case ImpossibleIntersection(error: String)
   case InvalidAvailabilityAgendaPreference(error: String)
   case InvalidAvailabilitySchedulePreference(error: String)
-  case ImpossibleScheduleForViva(error: String)
+  case ImpossibleSchedule

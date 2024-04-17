@@ -41,6 +41,7 @@ object SimpleTypes:
       def isBefore(a: IntervalDateTime): Boolean = aDateTime.isBefore(a)
       def isEqual(a: IntervalDateTime): Boolean = aDateTime.isEqual(a)
       def isAfter(a: IntervalDateTime): Boolean = aDateTime.isAfter(a)
+      def sum(a: VivaDuration): IntervalDateTime = aDateTime.to.plusHours(a.getHour).plusMinutes(a.getMinute).plusSeconds(a.getSecond)
 
   opaque type AvailabilityAgendaPreference = Int
 
@@ -87,7 +88,7 @@ object SimpleTypes:
       catch
         case e: DateTimeParseException => Left(InvalidVivaDuration(vDuration))
 
-    extension(v: VivaDuration) // todo: perguntar se posso fazer isto
+    extension (v: VivaDuration) // todo: perguntar se posso fazer isto
       def fitsInto(a: IntervalDateTime, b: IntervalDateTime): Boolean =
-        try  Math.abs(Duration.between(a, b).toSeconds)  - v.toSecondOfDay >= 0
+        try Math.abs(Duration.between(a, b).toSeconds) - v.toSecondOfDay >= 0
         catch case _ => false

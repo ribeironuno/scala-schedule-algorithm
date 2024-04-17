@@ -98,12 +98,21 @@ object ScheduleService:
 
     val intersections = availabilities.headOption match
       case Some(x) => Right(intersectionsRecursive(availabilities.drop(1), x, d))
-      case _ => Left(ImpossibleScheduleForViva(""))
+      case _ => Left(ImpossibleSchedule)
 
     intersections match
-      case Right(x) => x.headOption.fold(Left(ImpossibleScheduleForViva("")))(i => Right(i))
-      case _ => Left(ImpossibleScheduleForViva(""))
+      case Right(x) => x.headOption.fold(Left(ImpossibleSchedule))(i => Right(extractEarlierInterval(i, d)))
+      case _ => Left(ImpossibleSchedule)
 
+  private def extractEarlierInterval(as: AvailabilitySchedule, d: VivaDuration): AvailabilitySchedule =
+    val s = as.start
+    val e = as.start.sum(d)
+    val ti = for {
+      tir <- TimeInterval.from(s, e)
+    } yield tir
+    ti match
+      case Right(i) => AvailabilitySchedule(i, as.preference)
+      case Left(e) => as
 
   private def buildAvailabilityAgenda(idt1: IntervalDateTime, idt2: IntervalDateTime,
                                       sp: AvailabilityAgendaPreference): Result[AvailabilityAgenda] =
