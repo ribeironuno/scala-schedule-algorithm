@@ -87,7 +87,7 @@ class ListServiceTest extends AnyFunSuiteLike:
 
       ordered <- Right(ListService.orderList(l))
 
-      isCorrect <- Right(ordered shouldBe List(ti3, ti1, ti2ch))
+      isCorrect <- Right(ordered shouldBe List(ti3, ti1, ti2))
     } yield isCorrect
 
     result match
