@@ -24,7 +24,7 @@ object ScheduleService:
           Left(ImpossibleIntersection(""))
         else if (overlaps(a, b) && d.fitsInto(b.start, a.end))
           buildIntersection(b.start, a.end, a.preference + b.preference)
-        else if ((finishedBy(a, b) || contains(a, b) || equals(a, b) || startedBy(a, b)) && d.fitsInto(b.start, b.end))
+        else if ((finishedBy(a, b) || contains(a, b) || IntervalService.equals(a, b) || startedBy(a, b)) && d.fitsInto(b.start, b.end))
           Right(b)
         else if ((starts(a, b) || during(a, b) || finishes(a, b)) && d.fitsInto(a.start, a.end))
           Right(a)
@@ -98,11 +98,11 @@ object ScheduleService:
 
     val intersections = availabilities.headOption match
       case Some(x) => Right(intersectionsRecursive(availabilities.drop(1), x, d))
-      case _ => Left(ImpossibleScheduleForViva(???))
+      case _ => Left(ImpossibleScheduleForViva(""))
 
     intersections match
-      case Right(x) => x.headOption.fold(Left(ImpossibleScheduleForViva(???)))(i => Right(i))
-      case _ => Left(ImpossibleScheduleForViva(???))
+      case Right(x) => x.headOption.fold(Left(ImpossibleScheduleForViva("")))(i => Right(i))
+      case _ => Left(ImpossibleScheduleForViva(""))
 
 
   private def buildAvailabilityAgenda(idt1: IntervalDateTime, idt2: IntervalDateTime,

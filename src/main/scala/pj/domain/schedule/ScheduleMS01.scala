@@ -6,7 +6,6 @@ import scala.xml.Elem
 import pj.domain.{AvailabilityAgenda, DomainError, Result, ScheduleViva, Viva, VivaJury, Schedule as ScheduleDomain}
 import pj.domain.xml.{XMLToDomain, DomainToXML}
 import pj.domain.services.ScheduleService.*
-import pj.io.FileIO
 import pj.domain.services.ListService.sortList
 
 import scala.annotation.tailrec
@@ -20,8 +19,6 @@ object ScheduleMS01 extends Schedule:
   def create(xml: Elem): Result[Elem] =
     val agenda = XMLToDomain.parseToDomain(xml)
     val writer = DomainToXML.scheduleToXml("../../../files/schedule.xsd")
-    val errorWriter = DomainToXML.errorToXml("../../../files/scheduleError.xsd")
-    val outputFile = "../../../files/test/ms01/"
 
     agenda match
       case Right(a) =>
@@ -30,19 +27,15 @@ object ScheduleMS01 extends Schedule:
 
         result._4.headOption match
           case Some(e) =>
-            FileIO.save(outputFile, errorWriter(e))
             Left(e)
           case _ =>
             ScheduleDomain.from(result._1, result._2) match
               case Right(sd) =>
-                FileIO.save(outputFile, writer(sd))
                 Right(writer(sd))
               case Left(e) =>
-                FileIO.save(outputFile, errorWriter(e))
                 Left(e)
 
       case Left(e) =>
-        FileIO.save(outputFile, errorWriter(e))
         Left(e)
 
   @tailrec
@@ -77,4 +70,3 @@ object ScheduleMS01 extends Schedule:
   private def buildAvailabilitiesList(jury: VivaJury, hm: Map[ResourceId, List[AvailabilityAgenda]]): List[List[AvailabilityAgenda]] =
     List(hm.get(jury.president.rId).fold(List())(l => l), hm.get(jury.advisor.rId).fold(List())(l => l)) :::
       jury.supervisors.map(r => hm.get(r.rId).fold(List())(l => l)) ::: jury.coAdvisors.map(r => hm.get(r.rId).fold(List())(a => a))
-

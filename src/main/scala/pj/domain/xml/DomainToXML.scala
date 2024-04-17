@@ -1,6 +1,7 @@
 package pj.domain.xml
 
 import pj.domain.SimpleTypes.*
+import pj.domain.xml.DomainToXML.superAdvisorToXml
 import pj.domain.{DomainError, Resource, Schedule, ScheduleViva}
 
 import java.time.format.DateTimeFormatter
@@ -20,8 +21,8 @@ object DomainToXML:
     <viva student={sViva.viva.student.toString} title={sViva.viva.title.toString} start={sViva.aSchedule.start.to.format(formatter)} end={sViva.aSchedule.end.to.format(formatter)} preference={sViva.aSchedule.preference.toString}>
       <president name={sViva.viva.jury.president.rName.toString}/>
       <advisor name={sViva.viva.jury.advisor.rName.toString}/>
-      {sViva.viva.jury.coAdvisors.map(superAdvisorToXml)}
-      {sViva.viva.jury.supervisors.map(coAdvisorToXml)}
+      {sViva.viva.jury.coAdvisors.map(coAdvisorToXml)}
+      {sViva.viva.jury.supervisors.map(superAdvisorToXml)}
     </viva>
 
   def scheduleToXml(xsd: String)(schedule: Schedule): Elem =
