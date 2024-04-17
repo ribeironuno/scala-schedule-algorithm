@@ -111,24 +111,24 @@ object ScheduleService:
     TimeInterval.from(idt1, idt2).fold(e => Left(InvalidTimeInterval("Invalid Time Interval")),
       i => Right(AvailabilityAgenda(i, sp)))
 
-  private def removeTimeIntervalFromInterval(i: AvailabilityAgenda, itr: Interval): List[AvailabilityAgenda] =
+  private def removeTimeIntervalFromInterval(i: AvailabilityAgenda, itr: Interval, duration: VivaDuration): List[AvailabilityAgenda] =
     (itr.start.isAfter(i.start), itr.end.isBefore(i.end)) match
       case (true, true) =>
         val x = for {
           ti1 <- buildAvailabilityAgenda(i.start, itr.start, i.preference)
           ti2 <- buildAvailabilityAgenda(itr.end, i.end, i.preference)
         } yield List(ti1, ti2)
-        x.fold(e => List(), l => l)
+        x.fold(e => List(), l => l.filter(a => duration.fitsInto(a.start, a.end)))
       case (true, false) =>
-        buildAvailabilityAgenda(i.start, itr.start, i.preference).fold(e => List(), a => List(a))
+        buildAvailabilityAgenda(i.start, itr.start, i.preference).fold(e => List(), a => List(a).filter(a => duration.fitsInto(a.start, a.end)))
       case (false, true) =>
-        buildAvailabilityAgenda(itr.end, i.end, i.preference).fold(e => List(), a => List(a))
+        buildAvailabilityAgenda(itr.end, i.end, i.preference).fold(e => List(), a => List(a).filter(a => duration.fitsInto(a.start, a.end)))
       case _ => List()
 
-  def rebuildAvailabilitiesMap(i: Interval, hm: Map[ResourceId, List[AvailabilityAgenda]]): Map[ResourceId, List[AvailabilityAgenda]] =
+  def rebuildAvailabilitiesMap(i: Interval, hm: Map[ResourceId, List[AvailabilityAgenda]], duration: VivaDuration): Map[ResourceId, List[AvailabilityAgenda]] =
     hm.flatten((r, a) => Map(r -> a.foldLeft(List[AvailabilityAgenda]())((acc, e) => {
       if (!IntervalService.contains(e, i) && !IntervalService.finishedBy(e, i) && !IntervalService.equals(e, i) && !IntervalService.startedBy(e, i))
         acc ::: List(e)
       else
-        sortList(removeTimeIntervalFromInterval(e, i) ::: acc)
+        sortList(removeTimeIntervalFromInterval(e, i, duration) ::: acc)
     }))).toMap

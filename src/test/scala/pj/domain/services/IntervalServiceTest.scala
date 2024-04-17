@@ -54,7 +54,30 @@ class IntervalServiceTest extends AnyFunSuiteLike:
       case Left(_) => assert(false)
       case Right(l) => assert(!hasIntersectionsConflicts(l))
 
-  test("hasIntersectionsConflicts is correct for TimeInterval 3 - list with one element"):
+  test("hasIntersectionsConflicts is correct for TimeInterval 3 - close times"):
+    val result = for {
+
+      idt1 <- IntervalDateTime.from(InvalidVivaJuryConstitution.apply)("2024-05-30T09:30:00")
+      idt2 <- IntervalDateTime.from(InvalidVivaJuryConstitution.apply)("2024-05-30T10:30:00")
+
+      idt3 <- IntervalDateTime.from(InvalidVivaJuryConstitution.apply)("2024-05-30T10:30:00")
+      idt4 <- IntervalDateTime.from(InvalidVivaJuryConstitution.apply)("2024-05-30T15:30:00")
+
+      idt5 <- IntervalDateTime.from(InvalidVivaJuryConstitution.apply)("2024-05-30T15:30:00")
+      idt6 <- IntervalDateTime.from(InvalidVivaJuryConstitution.apply)("2024-05-30T16:30:00")
+
+      ti1 <- TimeInterval.from(idt1, idt2)
+      ti2 <- TimeInterval.from(idt3, idt4)
+      ti3 <- TimeInterval.from(idt5, idt6)
+
+      l <- Right(List(ti3, ti2, ti1))
+    } yield l
+
+    result match
+      case Left(_) => assert(false)
+      case Right(l) => assert(!hasIntersectionsConflicts(l))
+
+  test("hasIntersectionsConflicts is correct for TimeInterval 4 - list with one element"):
     val result = for {
 
       idt1 <- IntervalDateTime.from(InvalidVivaJuryConstitution.apply)("2024-05-30T09:30:00")
@@ -69,7 +92,7 @@ class IntervalServiceTest extends AnyFunSuiteLike:
       case Left(_) => assert(false)
       case Right(l) => assert(!hasIntersectionsConflicts(l))
 
-  test("hasIntersectionsConflicts is correct for TimeInterval 3 - empty list"):
+  test("hasIntersectionsConflicts is correct for TimeInterval 5 - empty list"):
     assert(!hasIntersectionsConflicts(List()))
 
   test("hasIntersectionsConflicts is incorrect for TimeInterval 1 - conflicts on all"):

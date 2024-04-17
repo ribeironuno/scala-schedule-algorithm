@@ -43,7 +43,7 @@ object IntervalService:
   def hasIntersectionsConflicts(intervalList: List[Interval]): Boolean =
     val orderedList = ListService.sortList(intervalList)
     val hasInvalidIntervals: Boolean = orderedList.sliding(2).exists:
-      case List(a, b) => !IntervalService.precedes(a, b)
+      case List(a, b) => !IntervalService.precedes(a, b) && !IntervalService.meets(a, b)
       case List(_) => false // only one element
       case _ => false // empty list
     hasInvalidIntervals
