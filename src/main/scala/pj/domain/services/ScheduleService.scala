@@ -127,7 +127,7 @@ object ScheduleService:
 
   def rebuildAvailabilitiesMap(i: Interval, hm: Map[ResourceId, List[AvailabilityAgenda]]): Map[ResourceId, List[AvailabilityAgenda]] =
     hm.flatten((r, a) => Map(r -> a.foldLeft(List[AvailabilityAgenda]())((acc, e) => {
-      if (IntervalService.contains(e, i))
+      if (!IntervalService.contains(e, i) && !IntervalService.finishedBy(e, i) && !IntervalService.equals(e, i) && !IntervalService.startedBy(e, i))
         acc ::: List(e)
       else
         sortList(removeTimeIntervalFromInterval(e, i) ::: acc)
