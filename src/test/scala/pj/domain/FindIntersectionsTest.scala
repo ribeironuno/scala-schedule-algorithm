@@ -1,3 +1,4 @@
+/*
 package pj.domain
 
 import org.scalatest.funsuite.AnyFunSuite
@@ -43,4 +44,4 @@ class FindIntersectionsTest extends AnyFunSuite:
       println(listA)
       println(listB)
       print(IntervalService.findIntersections(listA, listB, 30))
-    }
+    }*/

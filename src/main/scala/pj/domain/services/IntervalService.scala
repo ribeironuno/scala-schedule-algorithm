@@ -1,10 +1,12 @@
 package pj.domain.services
 
-import pj.domain.SimpleTypes.VivaDuration
-import pj.domain.{DomainError, Interval, Result, TimeInterval}
+import pj.domain.DomainError.InvalidTimeInterval
+import pj.domain.SimpleTypes.{AvailabilityAgendaPreference, IntervalDateTime, ResourceId, SchedulePreference, VivaDuration}
+import pj.domain.{AvailabilityAgenda, AvailabilitySchedule, DomainError, Interval, Resource, Result, TimeInterval}
 import pj.domain.services.ListService.*
 
 import scala.annotation.tailrec
+import scala.collection.immutable.HashMap
 
 object IntervalService:
 
@@ -65,7 +67,7 @@ object IntervalService:
         else Left(DomainError.ImpossibleIntersection(""))
 
       // a acaba depois de b
-      def excludeFromNextIteration(a: Interval, b: Interval): Boolean = 
+      def excludeFromNextIteration(a: Interval, b: Interval): Boolean =
         a.end.isAfter(b.end) || a.end.isEqual(b.end) || !d.fitsInto(a.end, b.end) // b.end - a.end < duration (40<30)
 
       val intersection = for {
@@ -82,7 +84,7 @@ object IntervalService:
           case _ => (acc1, acc2) // e=(08h00, 12h00)  h=(12h00, 14h00)
 
     // a acaba antes de b
-    def break(a: Interval, b: Interval): Boolean = 
+    def break(a: Interval, b: Interval): Boolean =
       a.end.isBefore(b.end) || a.end.isEqual(b.end) || !d.fitsInto(a.end, b.end) // a.end - b.end < duration (40<30)
 
     @tailrec
@@ -98,3 +100,28 @@ object IntervalService:
       val lists = loop(e, acc._1, acc._2)
       (lists._1, lists._2)
     })._1
+
+  private def buildAvailabilityAgenda(idt1: IntervalDateTime, idt2: IntervalDateTime, sp: AvailabilityAgendaPreference): Result[AvailabilityAgenda] =
+    TimeInterval.from(idt1, idt2).fold(e => Left(InvalidTimeInterval("Invalid Time Interval")), i => Right(AvailabilityAgenda(i, sp)))
+
+  private def removeTimeIntervalFromInterval(i: AvailabilityAgenda, itr: Interval): List[AvailabilityAgenda] =
+    (itr.start.isAfter(i.start), itr.end.isBefore(i.end)) match
+      case (true, true) =>
+        val x = for {
+          ti1 <- buildAvailabilityAgenda(i.start, itr.start, i.preference)
+          ti2 <- buildAvailabilityAgenda(itr.end, i.end, i.preference)
+        } yield List(ti1, ti2)
+        x.fold(e => List(), l => l)
+      case (true, false) =>
+        buildAvailabilityAgenda(i.start, itr.start, i.preference).fold(e => List(), a => List(a))
+      case (false, true) =>
+        buildAvailabilityAgenda(itr.end, i.end, i.preference).fold(e => List(), a => List(a))
+      case _ => List()
+
+  def rebuildMap(i: Interval, hm: HashMap[ResourceId, List[AvailabilityAgenda]]): Map[ResourceId, List[AvailabilityAgenda]] =
+    hm.flatten((r, a) => Map(r -> a.foldLeft(List[AvailabilityAgenda]())((acc, e) => {
+      if (IntervalService.contains(e, i))
+        e +: acc
+      else
+        removeTimeIntervalFromInterval(e, i) ::: acc
+    }))).toMap

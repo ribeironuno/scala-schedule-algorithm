@@ -88,5 +88,5 @@ object SimpleTypes:
 
     extension(v: VivaDuration) // todo: perguntar se posso fazer isto
       def fitsInto(a: IntervalDateTime, b: IntervalDateTime): Boolean =
-        try  v.minusSeconds(Duration.between(a, b).toSeconds).toSecondOfDay <= 0
+        try  Math.abs(Duration.between(a, b).toSeconds)  - v.toSecondOfDay >= 0
         catch case _ => false
