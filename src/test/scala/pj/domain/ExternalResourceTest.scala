@@ -1,17 +1,17 @@
-package pj.domain.resources
+package pj.domain
 
 import org.scalatest.funsuite.AnyFunSuite
-import pj.domain.DomainError.{InvalidTeacherAvailability, InvalidTimeInterval, XMLError}
+import pj.domain.DomainError.{InvalidExternalAvailability, InvalidTimeInterval, XMLError}
 import pj.domain.SimpleTypes.{AvailabilityAgendaPreference, IntervalDateTime, ResourceId, ResourceName}
-import pj.domain.{AvailabilityAgenda, Result, Teacher, TimeInterval}
+import pj.domain.{AvailabilityAgenda, External, Result, TimeInterval}
 
-class TeacherResourceTest extends AnyFunSuite:
+class ExternalResourceTest extends AnyFunSuite:
 
   val resourceIdR: Result[ResourceId] = ResourceId.from("T001")
-  val resourceNameR: Result[ResourceName] = ResourceName.from("Teacher")
+  val resourceNameR: Result[ResourceName] = ResourceName.from("External")
   val preferenceR: Result[AvailabilityAgendaPreference] = AvailabilityAgendaPreference.from(XMLError.apply)("3")
 
-  test("teacher is valid 1 - close availabilities"):
+  test("external is valid 1 - close availabilities"):
     val result = for {
       resourceId <- resourceIdR
       resourceName <- resourceNameR
@@ -37,16 +37,16 @@ class TeacherResourceTest extends AnyFunSuite:
       aa2 <- Right(AvailabilityAgenda(ti2, preference))
       aa3 <- Right(AvailabilityAgenda(ti3, preference))
 
-      teacher <- Teacher.from(resourceId, resourceName, List(aa1, aa2, aa3))
-    } yield teacher
+      external <- External.from(resourceId, resourceName, List(aa1, aa2, aa3))
+    } yield external
 
     result match
-      case Left(_: InvalidTeacherAvailability) => assert(false)
+      case Left(_: InvalidExternalAvailability) => assert(false)
       case Left(_) => assert(false)
-      case Right(_: Teacher) => assert(true)
+      case Right(_: External) => assert(true)
 
 
-  test("teacher is valid 2 - spaced availabilities"):
+  test("external is valid 2 - spaced availabilities"):
     val result = for {
       resourceId <- resourceIdR
       resourceName <- resourceNameR
@@ -72,15 +72,15 @@ class TeacherResourceTest extends AnyFunSuite:
       aa2 <- Right(AvailabilityAgenda(ti2, preference))
       aa3 <- Right(AvailabilityAgenda(ti3, preference))
 
-      teacher <- Teacher.from(resourceId, resourceName, List(aa1, aa2, aa3))
-    } yield teacher
+      external <- External.from(resourceId, resourceName, List(aa1, aa2, aa3))
+    } yield external
 
     result match
-      case Left(_: InvalidTeacherAvailability) => assert(false)
+      case Left(_: InvalidExternalAvailability) => assert(false)
       case Left(_) => assert(false)
-      case Right(_: Teacher) => assert(true)
+      case Right(_: External) => assert(true)
 
-  test("teacher is valid 3 - unordered availabilities"):
+  test("external is valid 3 - unordered availabilities"):
     val result = for {
       resourceId <- resourceIdR
       resourceName <- resourceNameR
@@ -106,15 +106,15 @@ class TeacherResourceTest extends AnyFunSuite:
       aa2 <- Right(AvailabilityAgenda(ti2, preference))
       aa3 <- Right(AvailabilityAgenda(ti3, preference))
 
-      teacher <- Teacher.from(resourceId, resourceName, List(aa1, aa2, aa3))
-    } yield teacher
+      external <- External.from(resourceId, resourceName, List(aa1, aa2, aa3))
+    } yield external
 
     result match
-      case Left(_: InvalidTeacherAvailability) => assert(false)
+      case Left(_: InvalidExternalAvailability) => assert(false)
       case Left(_) => assert(false)
-      case Right(_: Teacher) => assert(true)
+      case Right(_: External) => assert(true)
 
-  test("teacher is invalid 1 - intersection conflict in limits"):
+  test("external is invalid 1 - intersection conflict in limits"):
     val result = for {
       resourceId <- resourceIdR
       resourceName <- resourceNameR
@@ -140,15 +140,15 @@ class TeacherResourceTest extends AnyFunSuite:
       aa2 <- Right(AvailabilityAgenda(ti2, preference))
       aa3 <- Right(AvailabilityAgenda(ti3, preference))
 
-      teacher <- Teacher.from(resourceId, resourceName, List(aa1, aa2, aa3))
-    } yield teacher
+      external <- External.from(resourceId, resourceName, List(aa1, aa2, aa3))
+    } yield external
 
     result match
-      case Left(_: InvalidTeacherAvailability) => assert(true)
+      case Left(_: InvalidExternalAvailability) => assert(true)
       case Left(_) => assert(false)
-      case Right(_: Teacher) => assert(false)
+      case Right(_: External) => assert(false)
 
-  test("teacher is invalid 2 - intersection conflict inside of each"):
+  test("external is invalid 2 - intersection conflict inside of each"):
     val result = for {
       resourceId <- resourceIdR
       resourceName <- resourceNameR
@@ -174,23 +174,23 @@ class TeacherResourceTest extends AnyFunSuite:
       aa2 <- Right(AvailabilityAgenda(ti2, preference))
       aa3 <- Right(AvailabilityAgenda(ti3, preference))
 
-      teacher <- Teacher.from(resourceId, resourceName, List(aa1, aa2, aa3))
-    } yield teacher
+      external <- External.from(resourceId, resourceName, List(aa1, aa2, aa3))
+    } yield external
 
     result match
-      case Left(_: InvalidTeacherAvailability) => assert(true)
+      case Left(_: InvalidExternalAvailability) => assert(true)
       case Left(_) => assert(false)
-      case Right(_: Teacher) => assert(false)
+      case Right(_: External) => assert(false)
 
-  test("teacher is invalid 3 - empty availabilities"):
-    val result: Result[Teacher] = for {
+  test("external is invalid 3 - empty availabilities"):
+    val result: Result[External] = for {
       resourceId <- resourceIdR
       resourceName <- resourceNameR
       preference <- preferenceR
-      teacher <- Teacher.from(resourceId, resourceName, List())
-    } yield teacher
+      external <- External.from(resourceId, resourceName, List())
+    } yield external
 
     result match
-      case Left(_: InvalidTeacherAvailability) => assert(true)
+      case Left(_: InvalidExternalAvailability) => assert(true)
       case Left(_) => assert(false)
-      case Right(teacher) => assert(false)
+      case Right(external) => assert(false)

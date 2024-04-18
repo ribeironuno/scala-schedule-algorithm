@@ -8,7 +8,7 @@ import pj.domain.xml.DomainToXML
 import java.time.LocalDateTime
 import scala.xml.Utility
 
-class XMLWriterTest extends AnyFunSuiteLike:
+class XMLToDomainTest extends AnyFunSuiteLike:
 
   test("XMLWriter of schedule is correct"):
     val result = for {
@@ -83,17 +83,18 @@ class XMLWriterTest extends AnyFunSuiteLike:
       case Left(x) => assert(false)
       case Right(r) =>
         val excepted =
-          <schedule xsi:noNamespaceSchemaLocation="../../schedule.xsd" totalPreference="5" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+          <schedule xsi:noNamespaceSchemaLocation="../../schedule.xsd" totalPreference="5"
+                    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
             <viva student="Student 1" title="Viva 1" start="2024-05-30T09:00:00" end="2024-05-30T10:00:00" preference="5">
               <president name="Teacher 1"/>
               <advisor name="Teacher 2"/>
-              <coadvisor name="External 1"/>
+              <supervisor name="External 1"/>
             </viva>
             <viva student="Student 2" title="Viva 2" start="2024-05-30T11:00:00" end="2024-05-30T12:00:00" preference="5">
               <president name="Teacher 1"/>
               <advisor name="Teacher 2"/>
-              <supervisor name="External 2"/>
-              <supervisor name="External 3"/>
+              <coadvisor name="External 2"/>
+              <coadvisor name="External 3"/>
             </viva>
           </schedule>
 
