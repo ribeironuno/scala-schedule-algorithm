@@ -308,7 +308,8 @@ class ScheduleServiceTest extends AnyFunSuiteLike:
     val duration = VivaDuration.from("01:00:00")
 
     (rid1, aa1, aa2, aa3, aa4, rid2, aa5, aa6, aa7, aa8, duration) match
-      case (Right(rid1), Right(a1), Right(a2), Right(a3), Right(a4), Right(rid2), Right(a5), Right(a6), Right(a7), Right(a8), Right(d)) =>
+      case (Right(rid1), Right(a1), Right(a2), Right(a3), Right(a4), Right(rid2), Right(a5), Right(a6), Right(a7), 
+      Right(a8), Right(d)) =>
 
         val map: Map[ResourceId, List[AvailabilityAgenda]] = Map(rid1 -> List(a1, a2), rid2 -> List(a5, a6))
         val updatedMap = ScheduleService.rebuildAvailabilitiesMap(a3, map, d)

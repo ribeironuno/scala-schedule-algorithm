@@ -9,7 +9,8 @@ class TeacherResourceTest extends AnyFunSuite:
 
   val resourceIdR: Result[ResourceId] = ResourceId.from("T001")
   val resourceNameR: Result[ResourceName] = ResourceName.from("Teacher")
-  val preferenceR: Result[AvailabilityAgendaPreference] = AvailabilityAgendaPreference.from(XMLError.apply)("3")
+  val preferenceR: Result[AvailabilityAgendaPreference] = 
+    AvailabilityAgendaPreference.from(XMLError.apply)("3")
 
   test("teacher is valid 1 - close availabilities"):
     val result = for {
