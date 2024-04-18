@@ -62,7 +62,7 @@ object SimpleTypes:
 
   object VivaTitle:
     def from(vTile: String): Result[VivaTitle] =
-      if (vTile.isBlank) Left(InvalidResourceName(vTile)) else Right(vTile)
+      if (vTile.isBlank) Left(InvalidVivaTitle(vTile)) else Right(vTile)
 
   opaque type VivaStudent = String
 
@@ -88,7 +88,7 @@ object SimpleTypes:
       catch
         case e: DateTimeParseException => Left(InvalidVivaDuration(vDuration))
 
-    extension (v: VivaDuration) // todo: perguntar se posso fazer isto
+    extension (v: VivaDuration)
       def fitsInto(a: IntervalDateTime, b: IntervalDateTime): Boolean =
         try Math.abs(Duration.between(a, b).toSeconds) - v.toSecondOfDay >= 0
         catch case _ => false

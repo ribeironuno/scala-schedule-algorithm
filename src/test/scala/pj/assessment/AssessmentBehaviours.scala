@@ -49,7 +49,7 @@ trait AssessmentBehaviours extends AnyFunSuite:
 
   def performTests(ms: Elem => Result[Elem], milestone : String): Unit =
     test("Assessment of " + milestone):
-      val testInputFiles = new File(PATH).listFiles(_.getName.endsWith(IN))//.filter(f => f.getName.equals("valid_agenda_02_in.xml"))
+      val testInputFiles = new File(PATH).listFiles(_.getName.endsWith(IN))
       val numTests = testInputFiles.length
       val tested = testInputFiles.map(testFile(_, ms))
       tested.foreach { case (f, t) => println(s"File: ${f.getName} Result: $t") }

@@ -8,7 +8,7 @@ class VivaJuryTest extends AnyFunSuiteLike:
 
   test("Viva jury is correct with 1 of each and 2 coAdvisors"):
     val result = for {
-      preference    <- AvailabilityAgendaPreference.from(InvalidAvailabilityAgendaPreference.apply)("3")
+      preference    <- AvailabilityAgendaPreference.from(InvalidPreference.apply)("3")
       start         <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-01-01T00:00:00")
       end           <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-01-02T00:00:00")
       timeInterval  <- TimeInterval.from(start, end)
@@ -44,7 +44,7 @@ class VivaJuryTest extends AnyFunSuiteLike:
 
   test("Viva jury is correct with empty lists"):
     val result = for {
-      preference    <- AvailabilityAgendaPreference.from(InvalidAvailabilityAgendaPreference.apply)("3")
+      preference    <- AvailabilityAgendaPreference.from(InvalidPreference.apply)("3")
       start         <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-01-01T00:00:00")
       end           <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-01-02T00:00:00")
       timeInterval  <- TimeInterval.from(start, end)
@@ -67,7 +67,7 @@ class VivaJuryTest extends AnyFunSuiteLike:
 
   test("Viva jury is correct with 2 on each list of each type"):
     val result = for {
-      preference    <- AvailabilityAgendaPreference.from(InvalidAvailabilityAgendaPreference.apply)("3")
+      preference    <- AvailabilityAgendaPreference.from(InvalidPreference.apply)("3")
       start         <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-01-01T00:00:00")
       end           <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-01-02T00:00:00")
       timeInterval  <- TimeInterval.from(start, end)
@@ -107,7 +107,7 @@ class VivaJuryTest extends AnyFunSuiteLike:
 
   test("Viva jury is incorrect with president and advisor being equals, and empty list"):
     val result = for {
-      preference    <- AvailabilityAgendaPreference.from(InvalidAvailabilityAgendaPreference.apply)("3")
+      preference    <- AvailabilityAgendaPreference.from(InvalidPreference.apply)("3")
       start         <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-01-01T00:00:00")
       end           <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-01-02T00:00:00")
       timeInterval  <- TimeInterval.from(start, end)
@@ -127,7 +127,7 @@ class VivaJuryTest extends AnyFunSuiteLike:
 
   test("Viva jury is incorrect coAdvisors repeated"):
     val result = for {
-      preference    <- AvailabilityAgendaPreference.from(InvalidAvailabilityAgendaPreference.apply)("3")
+      preference    <- AvailabilityAgendaPreference.from(InvalidPreference.apply)("3")
       start         <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-01-01T00:00:00")
       end           <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-01-02T00:00:00")
       timeInterval  <- TimeInterval.from(start, end)
@@ -151,7 +151,7 @@ class VivaJuryTest extends AnyFunSuiteLike:
 
   test("Viva jury is incorrect supervisors repeated"):
     val result = for {
-      preference    <- AvailabilityAgendaPreference.from(InvalidAvailabilityAgendaPreference.apply)("3")
+      preference    <- AvailabilityAgendaPreference.from(InvalidPreference.apply)("3")
       start         <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-01-01T00:00:00")
       end           <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-01-02T00:00:00")
       timeInterval  <- TimeInterval.from(start, end)
@@ -175,7 +175,7 @@ class VivaJuryTest extends AnyFunSuiteLike:
 
   test("Viva jury is incorrect with coAdvisors and supervisors sharing same resource"):
     val result = for {
-      preference    <- AvailabilityAgendaPreference.from(InvalidAvailabilityAgendaPreference.apply)("3")
+      preference    <- AvailabilityAgendaPreference.from(InvalidPreference.apply)("3")
       start         <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-01-01T00:00:00")
       end           <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-01-02T00:00:00")
       timeInterval  <- TimeInterval.from(start, end)

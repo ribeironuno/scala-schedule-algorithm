@@ -37,14 +37,14 @@ class SimpleTypesTest extends AnyFunSuiteLike:
 
 
   test("valid availability preference"):
-    val p1 = AvailabilityAgendaPreference.from(InvalidAvailabilityAgendaPreference.apply)("1")
-    val p2 = AvailabilityAgendaPreference.from(InvalidAvailabilityAgendaPreference.apply)("5")
+    val p1 = AvailabilityAgendaPreference.from(InvalidPreference.apply)("1")
+    val p2 = AvailabilityAgendaPreference.from(InvalidPreference.apply)("5")
     assert(List(p1, p2).count(x => x.fold(_ => false, _ => true)) == 2)
 
 
   test("invalid availability preference"):
-    val p1 = AvailabilityAgendaPreference.from(InvalidAvailabilityAgendaPreference.apply)("0")
-    val p2 = AvailabilityAgendaPreference.from(InvalidAvailabilityAgendaPreference.apply)("6")
+    val p1 = AvailabilityAgendaPreference.from(InvalidPreference.apply)("0")
+    val p2 = AvailabilityAgendaPreference.from(InvalidPreference.apply)("6")
     assert(List(p1, p2).count(x => x.fold(_ => true, _ => false)) == 2)
 
 

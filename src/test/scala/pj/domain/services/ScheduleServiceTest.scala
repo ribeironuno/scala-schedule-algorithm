@@ -1,7 +1,7 @@
 package pj.domain.services
 
 import org.scalatest.funsuite.AnyFunSuiteLike
-import pj.domain.DomainError.{InvalidAvailabilityAgendaPreference, InvalidTimeInterval}
+import pj.domain.DomainError.{InvalidPreference, InvalidTimeInterval}
 import pj.domain.SimpleTypes.*
 import pj.domain.{AvailabilityAgenda, DomainError, TimeInterval}
 
@@ -17,21 +17,21 @@ class ScheduleServiceTest extends AnyFunSuiteLike:
       idt1 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T09:00:00")
       idt2 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T10:30:00")
       ti1 <- TimeInterval.from(idt1, idt2)
-      aap1 <- AvailabilityAgendaPreference.from(InvalidAvailabilityAgendaPreference.apply)("5")
+      aap1 <- AvailabilityAgendaPreference.from(InvalidPreference.apply)("5")
     } yield AvailabilityAgenda(ti1, aap1)
 
     val aa2 = for {
       idt1 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T14:00:00")
       idt2 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T17:00:00")
       ti1 <- TimeInterval.from(idt1, idt2)
-      aap1 <- AvailabilityAgendaPreference.from(InvalidAvailabilityAgendaPreference.apply)("5")
+      aap1 <- AvailabilityAgendaPreference.from(InvalidPreference.apply)("5")
     } yield AvailabilityAgenda(ti1, aap1)
 
     val aa3 = for {
       idt1 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T09:00:00")
       idt2 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T10:00:00")
       ti1 <- TimeInterval.from(idt1, idt2)
-      aap1 <- AvailabilityAgendaPreference.from(InvalidAvailabilityAgendaPreference.apply)("5")
+      aap1 <- AvailabilityAgendaPreference.from(InvalidPreference.apply)("5")
     } yield AvailabilityAgenda(ti1, aap1)
 
     val duration = VivaDuration.from("01:00:00")
@@ -57,35 +57,35 @@ class ScheduleServiceTest extends AnyFunSuiteLike:
       idt1 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T09:00:00")
       idt2 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T12:00:00")
       ti1 <- TimeInterval.from(idt1, idt2)
-      aap1 <- AvailabilityAgendaPreference.from(InvalidAvailabilityAgendaPreference.apply)("5")
+      aap1 <- AvailabilityAgendaPreference.from(InvalidPreference.apply)("5")
     } yield AvailabilityAgenda(ti1, aap1)
 
     val aa2 = for {
       idt1 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T14:00:00")
       idt2 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T17:00:00")
       ti1 <- TimeInterval.from(idt1, idt2)
-      aap1 <- AvailabilityAgendaPreference.from(InvalidAvailabilityAgendaPreference.apply)("5")
+      aap1 <- AvailabilityAgendaPreference.from(InvalidPreference.apply)("5")
     } yield AvailabilityAgenda(ti1, aap1)
 
     val aa3 = for {
       idt1 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T15:00:00")
       idt2 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T16:00:00")
       ti1 <- TimeInterval.from(idt1, idt2)
-      aap1 <- AvailabilityAgendaPreference.from(InvalidAvailabilityAgendaPreference.apply)("5")
+      aap1 <- AvailabilityAgendaPreference.from(InvalidPreference.apply)("5")
     } yield AvailabilityAgenda(ti1, aap1)
 
     val aa4 = for {
       idt1 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T14:00:00")
       idt2 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T15:00:00")
       ti1 <- TimeInterval.from(idt1, idt2)
-      aap1 <- AvailabilityAgendaPreference.from(InvalidAvailabilityAgendaPreference.apply)("5")
+      aap1 <- AvailabilityAgendaPreference.from(InvalidPreference.apply)("5")
     } yield AvailabilityAgenda(ti1, aap1)
 
     val aa5 = for {
       idt1 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T16:00:00")
       idt2 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T17:00:00")
       ti1 <- TimeInterval.from(idt1, idt2)
-      aap1 <- AvailabilityAgendaPreference.from(InvalidAvailabilityAgendaPreference.apply)("5")
+      aap1 <- AvailabilityAgendaPreference.from(InvalidPreference.apply)("5")
     } yield AvailabilityAgenda(ti1, aap1)
 
     val duration = VivaDuration.from("01:00:00")
@@ -111,28 +111,28 @@ class ScheduleServiceTest extends AnyFunSuiteLike:
       idt1 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T09:00:00")
       idt2 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T12:00:00")
       ti1 <- TimeInterval.from(idt1, idt2)
-      aap1 <- AvailabilityAgendaPreference.from(InvalidAvailabilityAgendaPreference.apply)("5")
+      aap1 <- AvailabilityAgendaPreference.from(InvalidPreference.apply)("5")
     } yield AvailabilityAgenda(ti1, aap1)
 
     val aa2 = for {
       idt1 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T14:00:00")
       idt2 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T17:00:00")
       ti1 <- TimeInterval.from(idt1, idt2)
-      aap1 <- AvailabilityAgendaPreference.from(InvalidAvailabilityAgendaPreference.apply)("5")
+      aap1 <- AvailabilityAgendaPreference.from(InvalidPreference.apply)("5")
     } yield AvailabilityAgenda(ti1, aap1)
 
     val aa3 = for {
       idt1 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T09:00:00")
       idt2 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T10:00:00")
       ti1 <- TimeInterval.from(idt1, idt2)
-      aap1 <- AvailabilityAgendaPreference.from(InvalidAvailabilityAgendaPreference.apply)("5")
+      aap1 <- AvailabilityAgendaPreference.from(InvalidPreference.apply)("5")
     } yield AvailabilityAgenda(ti1, aap1)
 
     val aa4 = for {
       idt1 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T10:00:00")
       idt2 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T12:00:00")
       ti1 <- TimeInterval.from(idt1, idt2)
-      aap1 <- AvailabilityAgendaPreference.from(InvalidAvailabilityAgendaPreference.apply)("5")
+      aap1 <- AvailabilityAgendaPreference.from(InvalidPreference.apply)("5")
     } yield AvailabilityAgenda(ti1, aap1)
 
     val duration = VivaDuration.from("01:00:00")
@@ -157,28 +157,28 @@ class ScheduleServiceTest extends AnyFunSuiteLike:
       idt1 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T09:00:00")
       idt2 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T12:00:00")
       ti1 <- TimeInterval.from(idt1, idt2)
-      aap1 <- AvailabilityAgendaPreference.from(InvalidAvailabilityAgendaPreference.apply)("5")
+      aap1 <- AvailabilityAgendaPreference.from(InvalidPreference.apply)("5")
     } yield AvailabilityAgenda(ti1, aap1)
 
     val aa2 = for {
       idt1 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T14:00:00")
       idt2 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T17:00:00")
       ti1 <- TimeInterval.from(idt1, idt2)
-      aap1 <- AvailabilityAgendaPreference.from(InvalidAvailabilityAgendaPreference.apply)("5")
+      aap1 <- AvailabilityAgendaPreference.from(InvalidPreference.apply)("5")
     } yield AvailabilityAgenda(ti1, aap1)
 
     val aa3 = for {
       idt1 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T14:00:00")
       idt2 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T15:00:00")
       ti1 <- TimeInterval.from(idt1, idt2)
-      aap1 <- AvailabilityAgendaPreference.from(InvalidAvailabilityAgendaPreference.apply)("5")
+      aap1 <- AvailabilityAgendaPreference.from(InvalidPreference.apply)("5")
     } yield AvailabilityAgenda(ti1, aap1)
 
     val aa4 = for {
       idt1 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T15:00:00")
       idt2 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T17:00:00")
       ti1 <- TimeInterval.from(idt1, idt2)
-      aap1 <- AvailabilityAgendaPreference.from(InvalidAvailabilityAgendaPreference.apply)("5")
+      aap1 <- AvailabilityAgendaPreference.from(InvalidPreference.apply)("5")
     } yield AvailabilityAgenda(ti1, aap1)
 
     val duration = VivaDuration.from("01:00:00")
@@ -203,28 +203,28 @@ class ScheduleServiceTest extends AnyFunSuiteLike:
       idt1 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T09:00:00")
       idt2 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T12:00:00")
       ti1 <- TimeInterval.from(idt1, idt2)
-      aap1 <- AvailabilityAgendaPreference.from(InvalidAvailabilityAgendaPreference.apply)("5")
+      aap1 <- AvailabilityAgendaPreference.from(InvalidPreference.apply)("5")
     } yield AvailabilityAgenda(ti1, aap1)
 
     val aa2 = for {
       idt1 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T14:00:00")
       idt2 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T17:00:00")
       ti1 <- TimeInterval.from(idt1, idt2)
-      aap1 <- AvailabilityAgendaPreference.from(InvalidAvailabilityAgendaPreference.apply)("5")
+      aap1 <- AvailabilityAgendaPreference.from(InvalidPreference.apply)("5")
     } yield AvailabilityAgenda(ti1, aap1)
 
     val aa3 = for {
       idt1 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T16:00:00")
       idt2 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T17:00:00")
       ti1 <- TimeInterval.from(idt1, idt2)
-      aap1 <- AvailabilityAgendaPreference.from(InvalidAvailabilityAgendaPreference.apply)("5")
+      aap1 <- AvailabilityAgendaPreference.from(InvalidPreference.apply)("5")
     } yield AvailabilityAgenda(ti1, aap1)
 
     val aa4 = for {
       idt1 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T14:00:00")
       idt2 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T16:00:00")
       ti1 <- TimeInterval.from(idt1, idt2)
-      aap1 <- AvailabilityAgendaPreference.from(InvalidAvailabilityAgendaPreference.apply)("5")
+      aap1 <- AvailabilityAgendaPreference.from(InvalidPreference.apply)("5")
     } yield AvailabilityAgenda(ti1, aap1)
 
     val duration = VivaDuration.from("01:00:00")
@@ -249,28 +249,28 @@ class ScheduleServiceTest extends AnyFunSuiteLike:
       idt1 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T09:00:00")
       idt2 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T12:00:00")
       ti1 <- TimeInterval.from(idt1, idt2)
-      aap1 <- AvailabilityAgendaPreference.from(InvalidAvailabilityAgendaPreference.apply)("5")
+      aap1 <- AvailabilityAgendaPreference.from(InvalidPreference.apply)("5")
     } yield AvailabilityAgenda(ti1, aap1)
 
     val aa2 = for {
       idt1 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T14:00:00")
       idt2 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T17:00:00")
       ti1 <- TimeInterval.from(idt1, idt2)
-      aap1 <- AvailabilityAgendaPreference.from(InvalidAvailabilityAgendaPreference.apply)("5")
+      aap1 <- AvailabilityAgendaPreference.from(InvalidPreference.apply)("5")
     } yield AvailabilityAgenda(ti1, aap1)
 
     val aa3 = for {
       idt1 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T16:00:00")
       idt2 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T17:00:00")
       ti1 <- TimeInterval.from(idt1, idt2)
-      aap1 <- AvailabilityAgendaPreference.from(InvalidAvailabilityAgendaPreference.apply)("5")
+      aap1 <- AvailabilityAgendaPreference.from(InvalidPreference.apply)("5")
     } yield AvailabilityAgenda(ti1, aap1)
 
     val aa4 = for {
       idt1 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T14:00:00")
       idt2 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T16:00:00")
       ti1 <- TimeInterval.from(idt1, idt2)
-      aap1 <- AvailabilityAgendaPreference.from(InvalidAvailabilityAgendaPreference.apply)("5")
+      aap1 <- AvailabilityAgendaPreference.from(InvalidPreference.apply)("5")
     } yield AvailabilityAgenda(ti1, aap1)
 
     val rid2 = for {
@@ -281,28 +281,28 @@ class ScheduleServiceTest extends AnyFunSuiteLike:
       idt1 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T09:00:00")
       idt2 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T12:00:00")
       ti1 <- TimeInterval.from(idt1, idt2)
-      aap1 <- AvailabilityAgendaPreference.from(InvalidAvailabilityAgendaPreference.apply)("5")
+      aap1 <- AvailabilityAgendaPreference.from(InvalidPreference.apply)("5")
     } yield AvailabilityAgenda(ti1, aap1)
 
     val aa6 = for {
       idt1 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T14:00:00")
       idt2 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T17:00:00")
       ti1 <- TimeInterval.from(idt1, idt2)
-      aap1 <- AvailabilityAgendaPreference.from(InvalidAvailabilityAgendaPreference.apply)("5")
+      aap1 <- AvailabilityAgendaPreference.from(InvalidPreference.apply)("5")
     } yield AvailabilityAgenda(ti1, aap1)
 
     val aa7 = for {
       idt1 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T16:00:00")
       idt2 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T17:00:00")
       ti1 <- TimeInterval.from(idt1, idt2)
-      aap1 <- AvailabilityAgendaPreference.from(InvalidAvailabilityAgendaPreference.apply)("5")
+      aap1 <- AvailabilityAgendaPreference.from(InvalidPreference.apply)("5")
     } yield AvailabilityAgenda(ti1, aap1)
 
     val aa8 = for {
       idt1 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T14:00:00")
       idt2 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-20T16:00:00")
       ti1 <- TimeInterval.from(idt1, idt2)
-      aap1 <- AvailabilityAgendaPreference.from(InvalidAvailabilityAgendaPreference.apply)("5")
+      aap1 <- AvailabilityAgendaPreference.from(InvalidPreference.apply)("5")
     } yield AvailabilityAgenda(ti1, aap1)
 
     val duration = VivaDuration.from("01:00:00")

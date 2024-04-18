@@ -13,7 +13,6 @@ sealed trait Interval extends Ordered[Interval]:
     else if (start.isBefore(that.start)) -1
     else 1
 
-// todo: perguntar se esta lógica é válida
 final case class TimeInterval private(override val start: IntervalDateTime,
                                       override val end: IntervalDateTime) extends Interval
 

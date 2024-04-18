@@ -12,7 +12,3 @@ object ListService:
 
   def sortList[T: Ordering](l: List[T]): List[T] =
     l.sortWith((s, t) => s.compare(t) < 0)
-
-
-
-

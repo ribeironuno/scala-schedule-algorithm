@@ -74,14 +74,9 @@ class XMLWriterTest extends AnyFunSuiteLike:
       pref <- Right(SchedulePreference.zero + auxA)
 
       as1 <- Right(AvailabilitySchedule(tir1, pref))
-      sv1 <- ScheduleViva.from(v1, as1)
-
       as2 <- Right(AvailabilitySchedule(tir2, pref))
-      sv2 <- ScheduleViva.from(v2, as2)
-
-      // Schedule
-      s <- Schedule.from(List(sv1, sv2), pref)
-
+      
+      s <- Schedule.from(List(ScheduleViva(v1, as1), ScheduleViva(v2, as2)), pref)
     } yield s
 
     result match

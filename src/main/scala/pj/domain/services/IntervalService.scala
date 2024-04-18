@@ -3,6 +3,10 @@ package pj.domain.services
 import pj.domain.Interval
 import pj.domain.services.ListService.*
 
+/**
+ * Functionality related to Allen's Interval Algebra
+ * source: https://ics.uci.edu/~alspaugh/cls/shr/allen.html
+ */
 object IntervalService:
 
   def precedes(a: Interval, b: Interval): Boolean = a.start.isBefore(b.start) && a.end.isBefore(b.start)

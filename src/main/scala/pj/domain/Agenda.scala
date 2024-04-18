@@ -4,17 +4,12 @@ import pj.domain.SimpleTypes.VivaDuration
 import pj.domain.DomainError.*
 import pj.domain.services.ListService.*
 
-// todo: terceiro argumento não é preciso?
 final case class Agenda private(duration: VivaDuration,
-                                vivas: List[Viva],
-                                resources: List[Resource])
+                                vivas: List[Viva])
 
 object Agenda:
-  def from(duration: VivaDuration, vivas: List[Viva], resources: List[Resource]): Result[Agenda] =
-    if(vivas.isEmpty) Left(InvalidVivasList("Vivas list is empty"))
-    else if(hasDuplicatedValue(vivas, _.student)) Left(InvalidVivasList("Vivas list has duplicated students ids"))
-    else if(hasDuplicatedValue(vivas, _.title)) Left(InvalidVivasList("Vivas list has duplicated titles"))
-    else if(resources.isEmpty) Left(InvalidResourcesList("Resources list is empty"))
-    else if(hasDuplicatedValue(resources, _.rId)) Left(InvalidResourcesList("Resources list has duplicated ids"))
-    else if(hasDuplicatedValue(resources, _.rName)) Left(InvalidVivasList("Resources list has duplicated names"))
-    else Right(Agenda(duration, vivas, resources))
+  def from(duration: VivaDuration, vivas: List[Viva]): Result[Agenda] =
+    if (vivas.isEmpty) Left(InvalidVivasList("Vivas list is empty"))
+    else if (hasDuplicatedValue(vivas, _.student)) Left(InvalidVivasList("Vivas list has duplicated students ids"))
+    else if (hasDuplicatedValue(vivas, _.title)) Left(InvalidVivasList("Vivas list has duplicated titles"))
+    else Right(Agenda(duration, vivas))

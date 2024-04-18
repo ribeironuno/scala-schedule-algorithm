@@ -1,7 +1,6 @@
 package pj.domain.xml
 
 import pj.domain.SimpleTypes.*
-import pj.domain.xml.DomainToXML.superAdvisorToXml
 import pj.domain.{DomainError, Resource, Schedule, ScheduleViva}
 
 import java.time.format.DateTimeFormatter
