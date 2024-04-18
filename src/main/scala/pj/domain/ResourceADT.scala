@@ -1,9 +1,9 @@
 package pj.domain
 
 import pj.domain.*
-import pj.domain.DomainError.{InvalidTeacherAvailability, InvalidExternalAvailability}
+import pj.domain.DomainError.{InvalidExternalAvailability, InvalidTeacherAvailability}
 import pj.domain.SimpleTypes.{ResourceId, ResourceName}
-import pj.domain.services.IntervalService.{hasIntersectionsConflicts, meets, precedes}
+import pj.domain.services.IntervalService.hasIntersectionsConflicts
 
 import scala.util.Right
 
@@ -20,12 +20,11 @@ final case class Teacher private(override val rId: ResourceId, override val rNam
 
 final case class External private(override val rId: ResourceId, override val rName: ResourceName, override val availabilities: List[AvailabilityAgenda]) extends Resource
 
-// todo: perguntar se Result[Boolean] é válido
 private object ResourceOps:
-  def isResourceValid(domainError: String => DomainError)(rId: ResourceId, rName: ResourceName, availabilities: List[AvailabilityAgenda]): Result[Boolean] =
+  def isResourceValid(domainError: String => DomainError)(rId: ResourceId, rName: ResourceName, availabilities: List[AvailabilityAgenda]): Result[Unit] =
     if (availabilities.isEmpty) Left(domainError("empty availabilities"))
     else if (hasIntersectionsConflicts(availabilities)) Left(domainError(availabilities.toString()))
-    else Right(true)
+    else Right(())
 
 object Teacher:
   def from(rId: ResourceId, rName: ResourceName, availabilities: List[AvailabilityAgenda]): Result[Teacher] =
