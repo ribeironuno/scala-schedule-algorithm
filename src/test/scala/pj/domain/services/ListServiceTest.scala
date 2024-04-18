@@ -4,7 +4,6 @@ import org.scalatest.funsuite.AnyFunSuiteLike
 import org.scalatest.matchers.should.Matchers.shouldBe
 import pj.domain.DomainError.InvalidVivaJuryConstitution
 import pj.domain.SimpleTypes.*
-import pj.domain.services.IntervalService.hasIntersectionsConflicts
 import pj.domain.{DomainError, Interval, TimeInterval}
 
 class ListServiceTest extends AnyFunSuiteLike:
