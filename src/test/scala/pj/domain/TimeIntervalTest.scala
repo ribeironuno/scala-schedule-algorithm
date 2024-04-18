@@ -14,8 +14,8 @@ class TimeIntervalTest extends AnyFunSuiteLike:
     } yield interval
 
     result match
-      case Left(_) => assert(false)
       case Right(interval) => assert(true)
+      case Left(_) => assert(false)
 
 
   test("TimeInterval is incorrect - start is not before end"):
@@ -26,8 +26,8 @@ class TimeIntervalTest extends AnyFunSuiteLike:
     } yield interval
 
     result match
-      case Left(_) => assert(true)
       case Right(interval) => assert(false)
+      case Left(_) => assert(true)
 
 
   test("TimeInterval is incorrect - start and end are the same"):
@@ -38,8 +38,8 @@ class TimeIntervalTest extends AnyFunSuiteLike:
     } yield interval
 
     result match
-      case Left(_) => assert(true)
       case Right(interval) => assert(false)
+      case Left(_) => assert(true)
 
 
   test("TimeInterval is correct - start and end are on different days"):
@@ -50,8 +50,8 @@ class TimeIntervalTest extends AnyFunSuiteLike:
     } yield interval
 
     result match
-      case Left(_) => assert(false)
       case Right(interval) => assert(true)
+      case Left(_) => assert(false)
 
 
   test("TimeInterval is incorrect - start and end are on the same time but different days"):
@@ -62,5 +62,5 @@ class TimeIntervalTest extends AnyFunSuiteLike:
     } yield interval
 
     result match
-      case Left(_) => assert(true)
       case Right(interval) => assert(false)
+      case Left(_) => assert(true)

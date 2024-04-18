@@ -1,4 +1,4 @@
-package pj.domain.resources
+package pj.domain
 
 import org.scalatest.funsuite.AnyFunSuite
 import pj.domain.DomainError.{InvalidTeacherAvailability, InvalidTimeInterval, XMLError}

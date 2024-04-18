@@ -38,8 +38,8 @@ object IntervalService:
 
   /**
    * Given a list of Intervals, checks if they have intersections conflicts.
-   * E.g: A(10h00-11h00), B(10h30-11h00) -> has conflicts
-   * E.g: A(10h00-11h00), B(11h00-12h00) -> doesn't has conflicts
+   * E.g: A(10h00-11h00), B(10h30-12h00) -> has conflicts
+   * E.g: A(10h00-11h00), B(11h00-12h00) -> has no conflicts
    *
    * @param intervalList List of intervals
    * @return Boolean saying if has or not conflicts
