@@ -9,11 +9,11 @@
 ## Domain
 
 
-Given the problem, it was necessary to model the domain, in order to support all the operations needed for the viva scheduling, and to guarantee a correct creation of domain inside of all detected constrains. On the image bellow, is possible to see the domain diagram.
+Given the problem, it was necessary to model the domain, in order to support all the operations needed for the viva scheduling, and to guarantee a correct creation of domain inside of all detected constraints. On the image bellow, is possible to see the domain diagram.
 
 ![img](imgs/image.png)
 
-In order to guarantee the base properties to all domain, it was created simple types based on the opaque types. We used this kind of strategy to hide the real type to the outside, allowing only the operations defined by the extensions methods that we defined. Also, it constrains the creation to guarantee that all values created are inside the domain boundaries. With this in mind, it was created the following simple types:
+In order to guarantee the base properties to all domain, it was created simple types based on the opaque types. We used this kind of strategy to hide the real type to the outside, allowing only the operations defined by the extensions methods that we defined. Also, it constraints the creation to guarantee that all values created are inside the domain boundaries. With this in mind, it was created the following simple types:
 
 - **ResourceId**: Represents a resource ID, ensuring that all adhere to the domain pattern. The validation it was done by regex pattern.
 - **ResourceName**: Represents the resource name, ensuring that all created names are valid, i.e, not blank.
@@ -63,9 +63,9 @@ In the remainder of the domain, it is noticeable that a `Viva` will contain a `V
 For the output, it's necessary to aggregate all the preferences for each `Viva` individually, as well as across all documents
 
 
-### Domain Constrains
+### Domain Constraints
 
-A crucial step in achieving confidence on the process of creating the domain is the application of constraints during the creation of values, because we can restrict it creation. With this in mind, smart constructors were used whenever there is a possibility of error of creating the class, given the input parameter. 
+A crucial step in the construction of domain is to guarantee that all domain created is correct. With this in mind, smart constructors were used whenever there is a possibility of error of creating the class, given the input parameter. 
 
 The logic mentioned earlier is demonstrated in the snippet below. Here, a companion object receives the parameters and creates the value, where it can be either a valid value or a domain error. Meanwhile, the `VivaJury` constructor is private to ensure that all constructions of juries came from the smart constructor
 
