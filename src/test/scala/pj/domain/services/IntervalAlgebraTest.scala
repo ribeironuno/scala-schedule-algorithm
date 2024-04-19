@@ -1,13 +1,13 @@
-package pj.domain
+package pj.domain.services
 
 import org.scalatest.funsuite.AnyFunSuiteLike
 import pj.domain
 import pj.domain.DomainError.InvalidTimeInterval
 import pj.domain.SimpleTypes.IntervalDateTime
-import pj.domain.services.IntervalService
+import pj.domain.TimeInterval
 import pj.domain.services.IntervalService.*
 
-class IntervalAlbegraTest extends AnyFunSuiteLike:
+class IntervalAlgebraTest extends AnyFunSuiteLike:
 
   test("Precedes is correct 1"):
 
@@ -353,7 +353,7 @@ class IntervalAlbegraTest extends AnyFunSuiteLike:
       case Right(x) => assert(x)
       case Left(_) => assert(false)
 
-  test("precededBy is correct 2"):
+  test("PrecededBy is correct 2"):
     val result = for {
 
       idt1 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-30T09:30:00")
@@ -371,7 +371,7 @@ class IntervalAlbegraTest extends AnyFunSuiteLike:
       case Right(x) => assert(x)
       case Left(_) => assert(false)
 
-  test("precededBy is incorrect 1"):
+  test("PrecededBy is incorrect 1"):
     val result = for {
 
       idt1 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-30T09:30:00")
@@ -389,7 +389,7 @@ class IntervalAlbegraTest extends AnyFunSuiteLike:
       case Right(x) => assert(!x)
       case Left(_) => assert(false)
 
-  test("precededBy is incorrect 2"):
+  test("PrecededBy is incorrect 2"):
     val result = for {
 
       idt1 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-30T09:30:00")
@@ -407,7 +407,7 @@ class IntervalAlbegraTest extends AnyFunSuiteLike:
       case Right(x) => assert(!x)
       case Left(_) => assert(false)
 
-  test("metBy is correct 1"):
+  test("MetBy is correct 1"):
     val result = for {
 
       idt1 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-30T09:30:00")
@@ -425,7 +425,7 @@ class IntervalAlbegraTest extends AnyFunSuiteLike:
       case Right(x) => assert(x)
       case Left(_) => assert(false)
 
-  test("metBy is correct 2"):
+  test("MetBy is correct 2"):
     val result = for {
 
       idt1 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-30T09:30:00")
@@ -443,7 +443,7 @@ class IntervalAlbegraTest extends AnyFunSuiteLike:
       case Right(x) => assert(x)
       case Left(_) => assert(false)
 
-  test("metBy is incorrect 1"):
+  test("MetBy is incorrect 1"):
     val result = for {
 
       idt1 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-30T09:30:00")
@@ -461,7 +461,7 @@ class IntervalAlbegraTest extends AnyFunSuiteLike:
       case Right(x) => assert(!x)
       case Left(_) => assert(false)
 
-  test("metBy is incorrect 2"):
+  test("MetBy is incorrect 2"):
     val result = for {
 
       idt1 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-30T09:30:00")
@@ -479,7 +479,7 @@ class IntervalAlbegraTest extends AnyFunSuiteLike:
       case Right(x) => assert(!x)
       case Left(_) => assert(false)
 
-  test("overlappedBy is correct 1"):
+  test("OverlappedBy is correct 1"):
     val result = for {
 
       idt1 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-30T09:30:00")
@@ -497,7 +497,7 @@ class IntervalAlbegraTest extends AnyFunSuiteLike:
       case Right(x) => assert(x)
       case Left(_) => assert(false)
 
-  test("overlappedBy is incorrect 1"):
+  test("OverlappedBy is incorrect 1"):
     val result = for {
 
       idt1 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-30T09:30:00")
@@ -515,7 +515,7 @@ class IntervalAlbegraTest extends AnyFunSuiteLike:
       case Right(x) => assert(!x)
       case Left(_) => assert(false)
 
-  test("finishes is correct 1"):
+  test("Finishes is correct 1"):
     val result = for {
 
       idt1 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-30T09:00:00")
@@ -533,7 +533,7 @@ class IntervalAlbegraTest extends AnyFunSuiteLike:
       case Right(x) => assert(x)
       case Left(_) => assert(false)
 
-  test("finishes is incorrect 1"):
+  test("Finishes is incorrect 1"):
     val result = for {
 
       idt1 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-30T09:00:00")
@@ -551,7 +551,7 @@ class IntervalAlbegraTest extends AnyFunSuiteLike:
       case Right(x) => assert(!x)
       case Left(_) => assert(false)
 
-  test("during is correct 1"):
+  test("During is correct 1"):
     val result = for {
 
       idt1 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-30T09:00:00")
@@ -569,7 +569,7 @@ class IntervalAlbegraTest extends AnyFunSuiteLike:
       case Right(x) => assert(x)
       case Left(_) => assert(false)
 
-  test("during is incorrect 1"):
+  test("During is incorrect 1"):
     val result = for {
 
       idt1 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-30T09:00:00")
@@ -587,7 +587,7 @@ class IntervalAlbegraTest extends AnyFunSuiteLike:
       case Right(x) => assert(!x)
       case Left(_) => assert(false)
 
-  test("startedBy is correct 1"):
+  test("StartedBy is correct 1"):
     val result = for {
 
       idt1 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-30T09:00:00")
@@ -605,7 +605,7 @@ class IntervalAlbegraTest extends AnyFunSuiteLike:
       case Right(x) => assert(x)
       case Left(_) => assert(false)
 
-  test("startedBy is incorrect 1"):
+  test("StartedBy is incorrect 1"):
     val result = for {
 
       idt1 <- IntervalDateTime.from(InvalidTimeInterval.apply)("2024-05-30T09:00:00")
