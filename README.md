@@ -124,7 +124,73 @@ After a brief explanation of how we try to apply security to the domain, some of
 
 ## Algorithm
 
-> TODO
+
+The algorithm aims to schedule vivas using a First Come, First Served approach, which means scheduling each viva for the 
+earliest available time when all its required resources are free. Success means scheduling all vivas, while failure means 
+some vivas couldn't be scheduled due to resource unavailability.
+
+An important aspect of this algorithm is to remember that scheduling a viva makes the corresponding time interval become 
+unavailable for its resources. To manage this logic, we utilize a hashmap where the ResourceId serves as the key, and 
+the list of availabilities serves as the value. Whenever a new viva is scheduled, the hashmap is rebuilt to reflect the 
+revised availabilities.
+
+The next image shows a graphical representation of the algorithm.
+
+![](./imgs/algorithm.png)
+
+#### Calculate all interval intersections for viva resources
+
+In this phase of the algorithm, it is assumed that all resource availabilities are sorted. We begin by selecting two 
+members from the viva jury and proceed to compute all potential intervals where the viva duration can be accommodated. 
+These intervals are determined by identifying intersections between the chosen jury's schedules. Next, we compare these 
+resulting intersections with the availabilities of another member of the viva jury, repeating the process until all jury 
+members' availabilities have been considered.
+
+To mitigate the excessive number of comparisons between availabilities, the algorithm incorporates the following 
+efficiency rules:
+
+- Given that availabilities are ordered, if we compare availability A1 with B1 and find that B1 **ends before**, **at 
+the same time as**, **or after a period of time during which the viva duration doesn't fit**, we can infer that B1 
+will never intersect with A2 (the availability following A1 on the list).
+- Given the ordered nature of availabilities, when comparing availability A1 with B1, if B1 **ends after**, 
+**at the same the time as**, **or before a period of time during which the viva duration doesn't fit**, we can infer 
+that A1 will never intersect with B2 (the availability following B1 on the list).
+- When comparing with the availabilities of the last resource, the algorithm halts its search for further 
+intersections upon finding the first one.
+
+Additionally, the calculation of preferences occurs dynamically during this process. Whenever two availabilities are 
+intersected, the resulting availability inherits a preference equal to the sum of the preferences from the source 
+availabilities.
+
+To help you grasp this important part of the algorithm, the images below show a step-by-step process for calculating 
+possible viva schedule intervals. Keep in mind that the **vivas duration is 1h**.
+
+On the following image, the availabilities of two resources are shown. We start by comparing the earliest availability of 
+Resource 1 (highlighted in yellow) with the availabilities of Resource 2, also starting with its earliest slot 
+(marked in blue). The resulting intersection is depicted in green.
+
+![](./imgs/algorithm-1.png)
+
+Before proceeding to evaluate the next availability of Resource 2, we halt consideration of the initial availability 
+from Resource 2, as it couldn't intersect with any subsequent availabilities of Resource 1.
+Following this, we advance the blue pointer to the next availability from Resource 2 and conduct the intersection, 
+resulting in the intersection show in green. 
+
+![](./imgs/algorithm-2.png)
+
+At this point, given that the current availability from Resource 1 does not
+intersect with any subsequent availabilities from Resource 2, we proceed by shifting the yellow pointer to the next
+availability. By repeating the same logic of the last images we produce a new intersection.
+
+![](./imgs/algorithm-3.png)
+
+
+Finally, we acquire all the possible availability intersections between the two resources. Subsequently, we iterate this 
+process by comparing these resultant intersections with the availabilities of the subsequent viva jury resource.
+
+![](./imgs/algorithm-4.png)
+
+
 
 ## Tests
 
