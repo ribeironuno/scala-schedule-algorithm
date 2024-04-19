@@ -6,7 +6,7 @@ import pj.domain.SimpleTypes.{AvailabilityAgendaPreference, IntervalDateTime, Vi
 import pj.domain.services.{IntervalService, ScheduleService}
 
 class ScheduleVivaTest extends AnyFunSuite:
-  test("abcde"):
+  test("Schedule Viva is correct"):
     val listA = List[AvailabilityAgenda]()
     val listB = List[AvailabilityAgenda]()
 
