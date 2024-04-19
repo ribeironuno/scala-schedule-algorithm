@@ -56,12 +56,12 @@ object ScheduleMS01 extends Schedule:
       case h :: Nil =>
         scheduleViva(buildAvailabilitiesList(h.jury, acc._3), d) match
           case Right(as) => // is possible to schedule the viva
-            (ScheduleViva(h, as) +: acc._1, acc._2 + as.preference, rebuildAvailabilitiesMap(as, acc._3, d), acc._4)
+            (ScheduleViva(h, as) +: acc._1, acc._2 + as.preference, rebuildAvailabilitiesMap(as, h.jury, acc._3, d), acc._4)
           case Left(e) => (acc._1, acc._2, acc._3, Some(e)) // is not possible to schedule the viva
       case h :: t =>
         scheduleViva(buildAvailabilitiesList(h.jury, acc._3), d) match
           case Right(as) => // is possible to schedule the viva
-            iterateVivas(d, t, (ScheduleViva(h, as) +: acc._1, acc._2 + as.preference, rebuildAvailabilitiesMap(as, acc._3, d), acc._4))
+            iterateVivas(d, t, (ScheduleViva(h, as) +: acc._1, acc._2 + as.preference, rebuildAvailabilitiesMap(as, h.jury, acc._3, d), acc._4))
           case Left(e) => (acc._1, acc._2, acc._3, Some(e)) // is not possible to schedule the viva
       case _ => acc
 

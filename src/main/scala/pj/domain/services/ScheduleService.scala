@@ -1,6 +1,6 @@
 package pj.domain.services
 
-import pj.domain.{AvailabilityAgenda, AvailabilitySchedule, Interval, Result, TimeInterval}
+import pj.domain.{AvailabilityAgenda, AvailabilitySchedule, Interval, Result, TimeInterval, VivaJury}
 import pj.domain.SimpleTypes.{AvailabilityAgendaPreference, IntervalDateTime, ResourceId, SchedulePreference, VivaDuration}
 import pj.domain.DomainError.*
 import pj.domain.services.IntervalService.*
@@ -187,12 +187,14 @@ object ScheduleService:
    * @param duration the vivas duration
    * @return the rebuilt map
    */
-  def rebuildAvailabilitiesMap(i: Interval, hm: Map[ResourceId, List[AvailabilityAgenda]], duration: VivaDuration): Map[ResourceId, List[AvailabilityAgenda]] =
+  def rebuildAvailabilitiesMap(i: Interval, jury: VivaJury, hm: Map[ResourceId, List[AvailabilityAgenda]], duration: VivaDuration): Map[ResourceId, List[AvailabilityAgenda]] =
     hm.flatten((r, a) => Map(r -> a.foldLeft(List[AvailabilityAgenda]())((acc, e) => {
-      if (!IntervalService.contains(e, i) && 
-        !IntervalService.finishedBy(e, i) && 
-        !IntervalService.equals(e, i) && 
-        !IntervalService.startedBy(e, i))
+      val intervalIsNotEligible = !IntervalService.contains(e, i) && !IntervalService.finishedBy(e, i) && !IntervalService.equals(e, i) &&
+        !IntervalService.startedBy(e, i)
+
+      val resourceIsNotEligible = !(jury.president :: jury.advisor :: jury.coAdvisors ::: jury.supervisors).exists(re => re.rId.equals(r))
+
+      if (intervalIsNotEligible || resourceIsNotEligible)
         acc ::: List(e)
       else
         sortList(removeTimeIntervalFromInterval(e, i, duration) ::: acc)
