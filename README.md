@@ -1,0 +1,255 @@
+# Vivas Schedule
+
+**Team Members:**
+
+- Nuno Ribeiro - 1230201@isep.ipp.pt
+- Rui Neto - 1230211@isep.ipp.pt
+- Simão Santos - 1230212@isep.ipp.pt
+
+## Domain
+
+
+Given the problem, it was necessary to model the domain, in order to support all the operations needed for the viva scheduling, and to guarantee a correct creation of domain inside of all detected constraints. On the image bellow, is possible to see the domain diagram.
+
+![img](imgs/image.png)
+
+In order to guarantee the base properties to all domain, it was created simple types based on the opaque types. We used this kind of strategy to hide the real type to the outside, allowing only the operations defined by the extensions methods that we defined. Also, it constraints the creation to guarantee that all values created are inside the domain boundaries. With this in mind, it was created the following simple types:
+
+- **ResourceId**: Represents a resource ID, ensuring that all adhere to the domain pattern. The validation it was done by regex pattern.
+- **ResourceName**: Represents the resource name, ensuring that all created names are valid, i.e, not blank.
+- **IntervalDateTime**: Represents the date and time values used in the all domain logic.
+- **AvailabilityAgendaPreference**: Represents the preference used for the agenda (input file) of a Viva, where it only supports values from 1 to 5.
+- **VivaTitle**: Represents a valid title, i.e., not blank.
+- **VivaStudent**: It represents a student from Viva, however, we could treat a student as a class, but given that only the name appears in the domain, it was decided that it's enough to represent only the name. 
+- **SchedulePreference**: Represents a schedule preference - a positive integer.
+- **VivaDuration**: Represents the duration of the Viva.
+
+The domain diagram illustrates the creation of an abstraction within the resources to facilitate the detection of roles, rather than relying on a flag within the class, for example. This design decision reduces the responsibility for creating a `VivaJury`, as the incoming data is validated. Each resource is associated with a list of agenda availabilities, each with a preference ranking from 1 to 5, depending on the resource's choice. 
+
+These availabilities are represented through the `TimeInterval` abstraction, encapsulated within a Trait, making an Algebraic Data Types. The goal is to centralize all values related to time intervals. This allows service functions such as Allen's Algebra to utilize the logic within the Trait `Interval` and extend its applicability across all data types containing start and end times.
+
+Additionally, this approach allows for centralized interval validation. By ensuring the base class's validation, so, other classes can accept it as a parameter and skip individual validation steps. This simplifies the process. 
+
+Both logics, are demonstrated in the snippet below.
+
+
+```scala
+sealed trait Interval:
+  val start: IntervalDateTime
+  val end: IntervalDateTime
+
+
+final case class TimeInterval private(override val start: IntervalDateTime,
+                                      override val end: IntervalDateTime) extends Interval
+
+final case class AvailabilityAgenda(timeInterval: TimeInterval,
+                                    preference: AvailabilityAgendaPreference) extends Interval:
+  override val start: IntervalDateTime = timeInterval.start
+  override val end: IntervalDateTime = timeInterval.end
+
+final case class AvailabilitySchedule(timeInterval: TimeInterval,
+                                      preference: SchedulePreference) extends Interval:
+  override val start: IntervalDateTime = timeInterval.start
+  override val end: IntervalDateTime = timeInterval.end
+
+object TimeInterval:
+  def from(start: IntervalDateTime, end: IntervalDateTime): Result[TimeInterval] =
+    if (start.isBefore(end)) Right(TimeInterval(start, end))
+    else Left(InvalidTimeInterval("start datetime not before end datetime"))
+```
+
+In the remainder of the domain, it is noticeable that a `Viva` will contain a `VivaJury`, which must consist of at least two resources: a president and an advisor. Additionally, a `Viva` can be allocated to an `Agenda`, which serves as the input, or to be part of an validated schedule, which serves as the output. 
+
+For the output, it's necessary to aggregate all the preferences for each `Viva` individually, as well as across all documents
+
+
+### Domain Constraints
+
+A crucial step in the construction of domain is to guarantee that all domain created is correct. With this in mind, smart constructors were used whenever there is a possibility of error of creating the class, given the input parameter. 
+
+The logic mentioned earlier is demonstrated in the snippet below. Here, a companion object receives the parameters and creates the value, where it can be either a valid value or a domain error. Meanwhile, the `VivaJury` constructor is private to ensure that all constructions of juries came from the smart constructor
+
+```scala
+final case class VivaJury private(president: Teacher,
+                                  advisor: Teacher,
+                                  coAdvisors: List[Resource],
+                                  supervisors: List[External])
+
+
+object VivaJury:
+
+  def from(president: Teacher, advisor: Teacher, coAdvisors: List[Resource], supervisors: List[External]): Result[VivaJury] =
+    if (hasDuplicates(president :: advisor :: coAdvisors ::: supervisors))
+      Left(InvalidVivaJuryConstitution("there is duplicates of resources on the different positions of the jury viva"))
+    else
+      Right(VivaJury(president, advisor, coAdvisors, supervisors))
+```
+
+After a brief explanation of how we try to apply security to the domain, some of the constraints used will be presented. It's important to note that before it was described the SimpleTypes validation, which will be ignored for this purpose:
+
+<table>
+  <thead>
+    <tr>
+      <th>Class</th>
+      <th>Validations</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>VivaJury</td>
+      <td>Cannot have duplicated resources. Here the comparison is based on the ResourceId, and not based on reference</td>
+    </tr>
+    <tr>
+      <td>TimeInterval</td>
+      <td>The start it must be before of the end time</td>
+    </tr>
+    <tr>
+      <td>Resources</td>
+      <td>It cannot have overlap availabilities, e.g, a resource that as a availability of (10h00-11h00) cannot have another of (10h30-11h15). Also, it cannot have a empty availabilities list</td>
+    </tr>
+      <tr>
+      <td>Schedule Viva</td>
+      <td>Cannot have a empty list of Vivas</td>
+    </tr>
+    </tr>
+      <tr>
+      <td>Agenda</td>
+      <td>Cannot have a empty list of Vivas. Cannot have more than 1 viva per student. Vivas cannot have duplicated titles.</td>
+    </tr>
+  </tbody>
+</table>
+
+
+
+
+## Algorithm
+
+
+The algorithm aims to schedule vivas using a First Come, First Served approach, which means scheduling each viva for the 
+earliest available time when all its required resources are free. Success means scheduling all vivas, while failure means 
+some vivas couldn't be scheduled due to resource unavailability.
+
+An important aspect of this algorithm is to remember that scheduling a viva makes the corresponding time interval become 
+unavailable for its resources. To manage this logic, we utilize a hashmap where the ResourceId serves as the key, and 
+the list of availabilities serves as the value. Whenever a new viva is scheduled, the hashmap is rebuilt to reflect the 
+revised availabilities.
+
+The next image shows a graphical representation of the algorithm.
+
+![](./imgs/algorithm.png)
+
+#### Calculate all interval intersections for viva resources
+
+In this phase of the algorithm, it is assumed that all resource availabilities are sorted. We begin by selecting two 
+members from the viva jury and proceed to compute all potential intervals where the viva duration can be accommodated. 
+These intervals are determined by identifying intersections between the chosen jury's schedules. Next, we compare these 
+resulting intersections with the availabilities of another member of the viva jury, repeating the process until all jury 
+members' availabilities have been considered.
+
+To mitigate the excessive number of comparisons between availabilities, the algorithm incorporates the following 
+efficiency rules:
+
+- Given that availabilities are ordered, if we compare availability A1 with B1 and find that B1 **ends before**, **at 
+the same time as**, **or after a period of time during which the viva duration doesn't fit**, we can infer that B1 
+will never intersect with A2 (the availability following A1 on the list).
+- Given the ordered nature of availabilities, when comparing availability A1 with B1, if B1 **ends after**, 
+**at the same the time as**, **or before a period of time during which the viva duration doesn't fit**, we can infer 
+that A1 will never intersect with B2 (the availability following B1 on the list).
+- When comparing with the availabilities of the last resource, the algorithm halts its search for further 
+intersections upon finding the first one.
+
+Additionally, the calculation of preferences occurs dynamically during this process. Whenever two availabilities are 
+intersected, the resulting availability inherits a preference equal to the sum of the preferences from the source 
+availabilities.
+
+To help you grasp this important part of the algorithm, the images below show a step-by-step process for calculating 
+possible viva schedule intervals. Keep in mind that the **vivas duration is 1h**.
+
+On the following image, the availabilities of two resources are shown. We start by comparing the earliest availability of 
+Resource 1 (highlighted in yellow) with the availabilities of Resource 2, also starting with its earliest slot 
+(marked in blue). The resulting intersection is depicted in green.
+
+![](./imgs/algorithm-1.png)
+
+Before proceeding to evaluate the next availability of Resource 2, we halt consideration of the initial availability 
+from Resource 2, as it couldn't intersect with any subsequent availabilities of Resource 1.
+Following this, we advance the blue pointer to the next availability from Resource 2 and conduct the intersection, 
+resulting in the intersection show in green. 
+
+![](./imgs/algorithm-2.png)
+
+At this point, given that the current availability from Resource 1 does not
+intersect with any subsequent availabilities from Resource 2, we proceed by shifting the yellow pointer to the next
+availability. By repeating the same logic of the last images we produce a new intersection.
+
+![](./imgs/algorithm-3.png)
+
+
+Finally, we acquire all the possible availability intersections between the two resources. Subsequently, we iterate this 
+process by comparing these resultant intersections with the availabilities of the subsequent viva jury resource.
+
+![](./imgs/algorithm-4.png)
+
+
+
+## Tests
+
+In Scala, a language that supports functional programming, testing takes on a particularly significant role **due to its rich type system**.
+
+Scala's type system is robust and helped us prevent many common programming errors at compile time. However, the type system alone **didn't guarantee the correctness of business logic** or runtime behaviors such as overlapping availabilities or repeated student IDs. Testing (unit tests and functional tests) ensured that the application behaved as expected, catching domain errors that the type system couldn't.
+
+After testing the XML parsing, the FCFS algorithm's logic for scheduling, and the generation of output XML, we noticed that all functioned as expected. Tests were key to built a reliable system.
+
+### Tool used
+
+To test our work, we used `org.scalatest`. ScalaTest is the most flexible and most popular testing tool in the Scala ecosystem. By offering deep integration with tools such as sbt, ScalaTest made it easy to take our testing to a more productive level.
+
+Example on how we used Scala Test:
+
+```scala
+class SimpleTypesTest extends AnyFunSuiteLike:
+  test("Valid resource ID for teacher"):
+    val resourceId = ResourceId.from("T001")
+    assert(resourceId.fold(_ => false, _ => true))
+```
+
+### Test cases and strategy
+
+In our project, we opted to heavily focus on unit testing and some functional testing. Unit testing helped us along all the project development to verify if the domain classes and objects were actual reliable to use in our algorithm. Functional tests were helpful to compare an input XML with the expected output.
+
+#### Unit Tests
+
+Unit tests form the backbone of our project's validation strategy, ensuring each class, object, simple type, and service operates as expected across a variety of scenarios. These tests are meticulously designed against predefined criteria **to guarantee that every component functions correctly**.
+
+The unit tests for our project are organized within the directory `src/test/scala/pj/domain`. The table below provides a detailed summary of these tests, showcasing the rigor and successful outcomes of our efforts:
+
+| Entity               | Tests Done | Successful Tests | Status         |
+ | -------------------- | ---------- | ---------------- | -------------- |
+| IntervalAlgebraTests | 34         | 34               | All Passed     |
+| IntervalServiceTests | 7          | 7                | All Passed     |
+| ListServiceTest      | 9          | 9                | All Passed     |
+| ScheduleServiceTest  | 5          | 5                | All Passed     |
+| VivaServiceTest      | 6          | 6                | All Passed     |
+| XMLToDomainTest      | 4          | 4                | All Passed     |
+| DomainToXMLTest      | 2          | 2                | All Passed     |
+| TeacherResourceTest  | 6          | 6                | All Passed     |
+| ExternalResourceTest | 6          | 6                | All Passed     |
+| VivaTest             | 5          | 5                | All Passed     |
+| ScheduleVivaTest     | 1          | 1                | All Passed     |
+| SimpleTypesTest      | 25         | 25               | All Passed     |
+| TimeIntervalTest     | 5          | 5                | All Passed     |
+| VivaJuryTest         | 7          | 7                | All Passed     |
+| **Total**            | **122**    | **122**          | **All Passed** |
+
+#### Functional Tests
+
+To further validate our algorithm, functional tests were conducted using XML inputs and outputs. These tests were aimed at replicating "real-world" usage to ensure the algorithm not only works theoretically **but also performs under unknown operational conditions**. The tests and their corresponding XML files are located in `files/test/ms01` and `src/test/scala/pj/domain/schedule/ScheduleMS01Test.scala`, respectively.
+
+| Entity           | Tests Done | Successful Tests | Status         |
+ | ---------------- | ---------- | ---------------- | -------------- |
+| ScheduleMS01Test | 6          | 6                | All Passed     |
+| **Total**        | **6**      | **6**            | **All Passed** |
+
+#### Tests results
+
+During the course of developing the vivas scheduling project, we encountered and resolved several bugs, thanks to our rigorous testing regime. Despite these challenges, **all 128 tests conducted across both unit and functional testing phases were successful**. This flawless execution of tests not only reaffirms the reliability of our domain but also validates the effectiveness of our scheduling algorithm.
