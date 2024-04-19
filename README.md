@@ -8,7 +8,119 @@
 
 ## Domain
 
-> TODO
+
+Given the problem, it was necessary to model the domain, in order to support all the operations needed for the viva scheduling, and to guarantee a correct creation of domain inside of all detected constrains. On the image bellow, is possible to see the domain diagram.
+
+![img](imgs/image.png)
+
+In order to guarantee the base properties to all domain, it was created simple types based on the opaque types. We used this kind of strategy to hide the real type to the outside, allowing only the operations defined by the extensions methods that we defined. Also, it constrains the creation to guarantee that all values created are inside the domain boundaries. With this in mind, it was created the following simple types:
+
+- **ResourceId**: Represents a resource ID, ensuring that all adhere to the domain pattern. The validation it was done by regex pattern.
+- **ResourceName**: Represents the resource name, ensuring that all created names are valid, i.e, not blank.
+- **IntervalDateTime**: Represents the date and time values used in the all domain logic.
+- **AvailabilityAgendaPreference**: Represents the preference used for the agenda (input file) of a Viva, where it only supports values from 1 to 5.
+- **VivaTitle**: Represents a valid title, i.e., not blank.
+- **VivaStudent**: It represents a student from Viva, however, we could treat a student as a class, but given that only the name appears in the domain, it was decided that it's enough to represent only the name. 
+- **SchedulePreference**: Represents a schedule preference - a positive integer.
+- **VivaDuration**: Represents the duration of the Viva.
+
+The domain diagram illustrates the creation of an abstraction within the resources to facilitate the detection of roles, rather than relying on a flag within the class, for example. This design decision reduces the responsibility for creating a `VivaJury`, as the incoming data is validated. Each resource is associated with a list of agenda availabilities, each with a preference ranking from 1 to 5, depending on the resource's choice. 
+
+These availabilities are represented through the `TimeInterval` abstraction, encapsulated within a Trait, making an Algebraic Data Types. The goal is to centralize all values related to time intervals. This allows service functions such as Allen's Algebra to utilize the logic within the Trait `Interval` and extend its applicability across all data types containing start and end times.
+
+Additionally, this approach allows for centralized interval validation. By ensuring the base class's validation, so, other classes can accept it as a parameter and skip individual validation steps. This simplifies the process. 
+
+Both logics, are demonstrated in the snippet below.
+
+
+```scala
+sealed trait Interval:
+  val start: IntervalDateTime
+  val end: IntervalDateTime
+
+
+final case class TimeInterval private(override val start: IntervalDateTime,
+                                      override val end: IntervalDateTime) extends Interval
+
+final case class AvailabilityAgenda(timeInterval: TimeInterval,
+                                    preference: AvailabilityAgendaPreference) extends Interval:
+  override val start: IntervalDateTime = timeInterval.start
+  override val end: IntervalDateTime = timeInterval.end
+
+final case class AvailabilitySchedule(timeInterval: TimeInterval,
+                                      preference: SchedulePreference) extends Interval:
+  override val start: IntervalDateTime = timeInterval.start
+  override val end: IntervalDateTime = timeInterval.end
+
+object TimeInterval:
+  def from(start: IntervalDateTime, end: IntervalDateTime): Result[TimeInterval] =
+    if (start.isBefore(end)) Right(TimeInterval(start, end))
+    else Left(InvalidTimeInterval("start datetime not before end datetime"))
+```
+
+In the remainder of the domain, it is noticeable that a `Viva` will contain a `VivaJury`, which must consist of at least two resources: a president and an advisor. Additionally, a `Viva` can be allocated to an `Agenda`, which serves as the input, or to be part of an validated schedule, which serves as the output. 
+
+For the output, it's necessary to aggregate all the preferences for each `Viva` individually, as well as across all documents
+
+
+### Domain Constrains
+
+A crucial step in achieving confidence on the process of creating the domain is the application of constraints during the creation of values, because we can restrict it creation. With this in mind, smart constructors were used whenever there is a possibility of error of creating the class, given the input parameter. 
+
+The logic mentioned earlier is demonstrated in the snippet below. Here, a companion object receives the parameters and creates the value, where it can be either a valid value or a domain error. Meanwhile, the `VivaJury` constructor is private to ensure that all constructions of juries came from the smart constructor
+
+```scala
+final case class VivaJury private(president: Teacher,
+                                  advisor: Teacher,
+                                  coAdvisors: List[Resource],
+                                  supervisors: List[External])
+
+
+object VivaJury:
+
+  def from(president: Teacher, advisor: Teacher, coAdvisors: List[Resource], supervisors: List[External]): Result[VivaJury] =
+    if (hasDuplicates(president :: advisor :: coAdvisors ::: supervisors))
+      Left(InvalidVivaJuryConstitution("there is duplicates of resources on the different positions of the jury viva"))
+    else
+      Right(VivaJury(president, advisor, coAdvisors, supervisors))
+```
+
+After a brief explanation of how we try to apply security to the domain, some of the constraints used will be presented. It's important to note that before it was described the SimpleTypes validation, which will be ignored for this purpose:
+
+<table>
+  <thead>
+    <tr>
+      <th>Class</th>
+      <th>Validations</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>VivaJury</td>
+      <td>Cannot have duplicated resources. Here the comparison is based on the ResourceId, and not based on reference</td>
+    </tr>
+    <tr>
+      <td>TimeInterval</td>
+      <td>The start it must be before of the end time</td>
+    </tr>
+    <tr>
+      <td>Resources</td>
+      <td>It cannot have overlap availabilities, e.g, a resource that as a availability of (10h00-11h00) cannot have another of (10h30-11h15). Also, it cannot have a empty availabilities list</td>
+    </tr>
+      <tr>
+      <td>Schedule Viva</td>
+      <td>Cannot have a empty list of Vivas</td>
+    </tr>
+    </tr>
+      <tr>
+      <td>Agenda</td>
+      <td>Cannot have a empty list of Vivas. Cannot have more than 1 viva per student. Vivas cannot have duplicated titles.</td>
+    </tr>
+  </tbody>
+</table>
+
+
+
 
 ## Algorithm
 
