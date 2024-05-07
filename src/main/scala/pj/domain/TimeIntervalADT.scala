@@ -26,6 +26,18 @@ final case class AvailabilitySchedule(timeInterval: TimeInterval,
   override val start: IntervalDateTime = timeInterval.start
   override val end: IntervalDateTime = timeInterval.end
 
+  override def compare(that: Interval): Int =
+    that match
+      case thatSchedule: AvailabilitySchedule =>
+        if (start.isEqual(thatSchedule.start))
+          if (preference == thatSchedule.preference) 0
+          else if (preference > thatSchedule.preference) 1
+          else -1
+        else if (start.isBefore(thatSchedule.start)) -1
+        else 1
+      case _ => super.compare(that)
+
+
 object TimeInterval:
   def from(start: IntervalDateTime, end: IntervalDateTime): Result[TimeInterval] =
     if (start.isBefore(end)) Right(TimeInterval(start, end))

@@ -78,6 +78,12 @@ object SimpleTypes:
     extension (S: SchedulePreference)
       @targetName("SchedulePreferencePlus")
       def +(s: AvailabilityAgendaPreference | SchedulePreference): SchedulePreference = s + S
+      @targetName("SchedulePreferenceMinus")
+      def -(s: SchedulePreference): SchedulePreference = s - S
+      @targetName("SchedulePreferenceGreater")
+      def >(s: SchedulePreference): Boolean = S > s
+      @targetName("SchedulePreferenceEquals")
+      def ==(s: SchedulePreference): Boolean = S == s
 
   opaque type VivaDuration = LocalTime
 
