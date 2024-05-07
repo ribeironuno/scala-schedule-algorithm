@@ -3,7 +3,7 @@ package pj.properties
 import org.scalacheck.Gen
 import pj.domain.DomainError.*
 import pj.domain.SimpleTypes.*
-import pj.domain.{DomainError, Result, TimeInterval}
+import pj.domain.{Agenda, DomainError, External, Resource, Result, Teacher, TimeInterval, Viva}
 
 import java.time.{LocalDateTime, ZoneOffset}
 
@@ -19,6 +19,8 @@ object Generators:
   val VIVA_TITLE_LENGTH_MAX = 50
   val VIVA_STUDENT_LENGTH_MIN = 3
   val VIVA_STUDENT_LENGTH_MAX = 15
+  val AGENDA_VIVAS_MAX = 30
+  val AGENDA_VIVAS_MIN = 5
 
   /**
    * Converts a Result[T] into a Gen[T]
@@ -112,7 +114,7 @@ object Generators:
    * Generates a VivaDuration
    *
    */
-  def genVivaDuration: Gen[VivaDuration] =
+  def genDuration: Gen[VivaDuration] =
     for {
       h <- Gen.choose(0, 23)
       m <- Gen.choose(0, 59)
@@ -120,6 +122,7 @@ object Generators:
       vd <- transformResultIntoGen(VivaDuration.from(f"$h%02d:$m%02d:$s%02d"))
     } yield vd
 
+  def genDurationWithCeiling(ceiling: VivaDuration): Gen[VivaDuration] = ???
 
   /**
    * Generates a TimeInterval of a random valid start date that has the duration passed
@@ -155,3 +158,23 @@ object Generators:
 
       interval <- transformResultIntoGen(TimeInterval.from(idtStart, idtEnd))
     } yield interval
+
+
+  def genExternal(interval: List[TimeInterval]): Gen[External] = ???
+
+  def genTeacher(interval: List[TimeInterval]): Gen[Teacher] = ???
+
+  def genVivaIntervals(numOfVivas: Int): Gen[List[TimeInterval]] = ???
+
+  def genVivas(vivaIntervals: List[TimeInterval]): Gen[List[Viva]] = ???
+
+  def genAgenda(): Gen[Agenda] =
+    for {
+      numOfVivas <- Gen.chooseNum(AGENDA_VIVAS_MIN, AGENDA_VIVAS_MAX)
+      globalDuration <- genDuration
+      globalTimeInterval <- genGlobalIntervalTime(globalDuration)
+      vivaDuration <- genDurationWithCeiling(globalDuration)
+      vivaIntervals <- genVivaIntervals(numOfVivas)
+      vivas <- genVivas(vivaIntervals)
+      agenda <- transformResultIntoGen(Agenda.from(vivaDuration, vivas))
+    } yield agenda
