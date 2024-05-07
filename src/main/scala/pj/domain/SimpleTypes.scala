@@ -3,7 +3,7 @@ package pj.domain
 import pj.domain.DomainError.*
 import pj.domain.Result
 
-import java.time.{LocalDateTime, LocalTime, Duration}
+import java.time.{DateTimeException, Duration, LocalDateTime, LocalTime, ZoneOffset}
 import java.time.format.DateTimeParseException
 import scala.annotation.targetName
 
@@ -30,18 +30,33 @@ object SimpleTypes:
   opaque type IntervalDateTime = LocalDateTime
 
   object IntervalDateTime:
+
+    def from(domainError: String => DomainError)(long: Long): Result[IntervalDateTime] =
+      if (long < 0)
+        Left(domainError(long.toString))
+      else
+        try
+          val dateTime = LocalDateTime.ofEpochSecond(long, 0, java.time.ZoneOffset.UTC)
+          if (dateTime.isBefore(LocalDateTime.MIN) || dateTime.isAfter(LocalDateTime.MAX))
+            Left(domainError(long.toString))
+          else
+            Right(dateTime)
+        catch
+          case e: DateTimeException => Left(domainError(long.toString))
+
     def from(domainError: String => DomainError)(aDateTimeStr: String): Result[IntervalDateTime] =
       try
         Right(LocalDateTime.parse(aDateTimeStr))
       catch
         case e: DateTimeParseException => Left(domainError(aDateTimeStr))
 
-    extension (aDateTime: IntervalDateTime)
-      def to: LocalDateTime = aDateTime
-      def isBefore(a: IntervalDateTime): Boolean = aDateTime.isBefore(a)
-      def isEqual(a: IntervalDateTime): Boolean = aDateTime.isEqual(a)
-      def isAfter(a: IntervalDateTime): Boolean = aDateTime.isAfter(a)
-      def sum(a: VivaDuration): IntervalDateTime = aDateTime.to.plusHours(a.getHour).plusMinutes(a.getMinute).plusSeconds(a.getSecond)
+  extension (aDateTime: IntervalDateTime)
+    def to: LocalDateTime = aDateTime
+    def toSeconds: Long = aDateTime.toEpochSecond(ZoneOffset.UTC)
+    def isBefore(a: IntervalDateTime): Boolean = aDateTime.isBefore(a)
+    def isEqual(a: IntervalDateTime): Boolean = aDateTime.isEqual(a)
+    def isAfter(a: IntervalDateTime): Boolean = aDateTime.isAfter(a)
+    def sum(a: VivaDuration): IntervalDateTime = aDateTime.to.plusHours(a.getHour).plusMinutes(a.getMinute).plusSeconds(a.getSecond)
 
   opaque type AvailabilityAgendaPreference = Int
 
@@ -95,6 +110,7 @@ object SimpleTypes:
         case e: DateTimeParseException => Left(InvalidVivaDuration(vDuration))
 
     extension (v: VivaDuration)
+      def toSeconds: Int = v.toSecondOfDay
       def fitsInto(a: IntervalDateTime, b: IntervalDateTime): Boolean =
         try Math.abs(Duration.between(a, b).toSeconds) - v.toSecondOfDay >= 0
         catch case _ => false
