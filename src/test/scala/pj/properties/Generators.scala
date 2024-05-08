@@ -19,8 +19,8 @@ object Generators:
   val VIVA_TITLE_LENGTH_MAX = 50
   val VIVA_STUDENT_LENGTH_MIN = 3
   val VIVA_STUDENT_LENGTH_MAX = 15
-  val AGENDA_VIVAS_MAX = 30
   val AGENDA_VIVAS_MIN = 5
+  val AGENDA_VIVAS_MAX = 30
 
   /**
    * Converts a Result[T] into a Gen[T]
@@ -118,11 +118,25 @@ object Generators:
     for {
       h <- Gen.choose(0, 23)
       m <- Gen.choose(0, 59)
-      s <- Gen.choose(0, 59)
+      s <- if (h == 0 && m == 0) Gen.choose(1, 59) else Gen.choose(0, 59)
       vd <- transformResultIntoGen(VivaDuration.from(f"$h%02d:$m%02d:$s%02d"))
     } yield vd
 
-  def genDurationWithCeiling(ceiling: VivaDuration): Gen[VivaDuration] = ???
+  /**
+   * Generates a VivaDuration with ceiling
+   *
+   * @param ceiling the ceiling VivaDuration
+   */
+  def genDurationWithCeiling(ceiling: VivaDuration): Gen[VivaDuration] =
+    for {
+      possibleDurationInSeconds <- Gen.chooseNum(1, ceiling.toSeconds)
+      h <- Gen.chooseNum(0, possibleDurationInSeconds / 3600)
+      remainingSecondsAfterHours = possibleDurationInSeconds - (h * 3600)
+      m <- Gen.chooseNum(0, remainingSecondsAfterHours / 60)
+      remainingSecondsAfterMinutes = remainingSecondsAfterHours - (m * 60)
+      s <- Gen.chooseNum(0, remainingSecondsAfterMinutes % 60)
+      vd <- transformResultIntoGen(VivaDuration.from(f"$h%02d:$m%02d:$s%02d"))
+    } yield vd
 
   /**
    * Generates a TimeInterval of a random valid start date that has the duration passed
