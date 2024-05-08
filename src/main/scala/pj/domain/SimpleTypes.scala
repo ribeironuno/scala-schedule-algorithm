@@ -114,3 +114,4 @@ object SimpleTypes:
       def fitsInto(a: IntervalDateTime, b: IntervalDateTime): Boolean =
         try Math.abs(Duration.between(a, b).toSeconds) - v.toSecondOfDay >= 0
         catch case _ => false
+      def isLess(v2: VivaDuration): Boolean = ???

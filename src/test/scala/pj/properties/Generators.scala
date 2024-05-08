@@ -5,9 +5,11 @@ import pj.domain.DomainError.*
 import pj.domain.SimpleTypes.*
 import pj.domain.services.IntervalService.{meets, metBy, precededBy, precedes}
 import pj.domain.{Agenda, DomainError, External, Resource, Result, Teacher, TimeInterval, Viva}
+import pj.domain.{Agenda, AvailabilityAgenda, DomainError, External, Resource, Result, Teacher, TimeInterval, Viva}
 
 import java.time.{LocalDateTime, ZoneOffset}
 import scala.annotation.tailrec
+import scala.collection.immutable.Set
 
 object Generators:
 
@@ -36,22 +38,33 @@ object Generators:
    * Generates a ResourceId
    *
    * @param isTeacher defines if the resource to generate is a teacher or an external
-   * @param rids      the list of ResourceIds already generated
    */
-  def genResourceId(isTeacher: Boolean, rids: List[ResourceId]): Gen[ResourceId] =
+  def genResourceId(isTeacher: Boolean): Gen[ResourceId] =
     val prefix = if (isTeacher) "T" else "E"
 
-    val rid = for {
+    for {
       num <- Gen.chooseNum(RESOURCE_ID_MIN, RESOURCE_ID_MAX)
       rid <- transformResultIntoGen(ResourceId.from(prefix + "%03d".format(num)))
     } yield rid
 
-    rid.flatMap { id =>
-      if (rids.contains(id))
-        genResourceId(isTeacher, rids)
-      else
-        Gen.const(id)
-    }
+  /**
+   * Generates a set of unique ResourceIds
+   *
+   * @param isTeacher defines if the resource to generate is a teacher or an external
+   * @param size      the number of unique ResourceIds to generate
+   */
+  def genResourceIds(isTeacher: Boolean, size: Int): Gen[Set[ResourceId]] =
+    def genUniqueResourceId(existingIds: Set[ResourceId]): Gen[ResourceId] =
+      genResourceId(isTeacher).flatMap { id =>
+        if (existingIds.contains(id)) genUniqueResourceId(existingIds)
+        else Gen.const(id)
+      }
+
+    def loop(n: Int, acc: Set[ResourceId]): Gen[Set[ResourceId]] =
+      if (n <= 0) Gen.const(acc)
+      else genUniqueResourceId(acc).flatMap(id => loop(n - 1, acc + id))
+
+    loop(size, Set.empty)
 
   /**
    * Generates a ResourceName
@@ -75,42 +88,62 @@ object Generators:
     } yield aap
 
   /**
-   * Generates a non repeated VivaTitle
+   * Generates a VivaTitle
    *
-   * @param vivaTitles the list of VivaTitles already generated
    */
-  def genVivaTitle(vivaTitles: List[VivaTitle]): Gen[VivaTitle] =
-    val vt = for {
+  def genVivaTitle: Gen[VivaTitle] =
+    for {
       charsLen <- Gen.chooseNum(VIVA_TITLE_LENGTH_MIN, VIVA_TITLE_LENGTH_MAX)
       chars <- Gen.listOfN(charsLen, Gen.alphaLowerChar)
       vt <- transformResultIntoGen(VivaTitle.from(chars.mkString))
     } yield vt
 
-    vt.flatMap { title =>
-      if (vivaTitles.contains(title))
-        genVivaTitle(vivaTitles)
-      else
-        Gen.const(title)
-    }
+  /**
+   * Generates a set of unique VivaTitles
+   *
+   * @param size the number of unique VivaTitles to generate
+   */
+  def genVivaTitles(size: Int): Gen[Set[VivaTitle]] =
+    def genUniqueVivaTitle(existingTitles: Set[VivaTitle]): Gen[VivaTitle] =
+      genVivaTitle.flatMap { title =>
+        if (existingTitles.contains(title)) genUniqueVivaTitle(existingTitles)
+        else Gen.const(title)
+      }
+
+    def loop(n: Int, acc: Set[VivaTitle]): Gen[Set[VivaTitle]] =
+      if (n <= 0) Gen.const(acc)
+      else genUniqueVivaTitle(acc).flatMap(title => loop(n - 1, acc + title))
+
+    loop(size, Set.empty)
 
   /**
-   * Generates a non repeated VivaStudent
+   * Generates a VivaStudent
    *
-   * @param students the list of VivaStudents already generated
    */
-  def genVivaStudent(students: List[VivaStudent]): Gen[VivaStudent] =
-    val vs = for {
+  def genVivaStudent: Gen[VivaStudent] =
+    for {
       charsLen <- Gen.chooseNum(VIVA_STUDENT_LENGTH_MIN, VIVA_STUDENT_LENGTH_MAX)
       chars <- Gen.listOfN(charsLen, Gen.alphaLowerChar)
       vs <- transformResultIntoGen(VivaStudent.from(chars.mkString))
     } yield vs
 
-    vs.flatMap { student =>
-      if (students.contains(student))
-        genVivaStudent(students)
-      else
-        Gen.const(student)
-    }
+  /**
+   * Generates a set of unique VivaStudents
+   *
+   * @param size the number of unique VivaStudents to generate
+   */
+  def genVivaStudents(size: Int): Gen[Set[VivaStudent]] =
+    def genUniqueVivaStudent(existingStudents: Set[VivaStudent]): Gen[VivaStudent] =
+      genVivaStudent.flatMap { student =>
+        if (existingStudents.contains(student)) genUniqueVivaStudent(existingStudents)
+        else Gen.const(student)
+      }
+
+    def loop(n: Int, acc: Set[VivaStudent]): Gen[Set[VivaStudent]] =
+      if (n <= 0) Gen.const(acc)
+      else genUniqueVivaStudent(acc).flatMap(student => loop(n - 1, acc + student))
+
+    loop(size, Set.empty)
 
   /**
    * Generates a VivaDuration
@@ -120,11 +153,25 @@ object Generators:
     for {
       h <- Gen.choose(0, 23)
       m <- Gen.choose(0, 59)
-      s <- Gen.choose(0, 59)
+      s <- if (h == 0 && m == 0) Gen.choose(1, 59) else Gen.choose(0, 59)
       vd <- transformResultIntoGen(VivaDuration.from(f"$h%02d:$m%02d:$s%02d"))
     } yield vd
 
-  def genDurationWithCeiling(ceiling: VivaDuration): Gen[VivaDuration] = ???
+  /**
+   * Generates a VivaDuration with ceiling
+   *
+   * @param ceiling the ceiling VivaDuration
+   */
+  def genDurationWithCeiling(ceiling: VivaDuration): Gen[VivaDuration] =
+    for {
+      possibleDurationInSeconds <- Gen.chooseNum(1, ceiling.toSeconds)
+      h <- Gen.chooseNum(0, possibleDurationInSeconds / 3600)
+      remainingSecondsAfterHours = possibleDurationInSeconds - (h * 3600)
+      m <- Gen.chooseNum(0, remainingSecondsAfterHours / 60)
+      remainingSecondsAfterMinutes = remainingSecondsAfterHours - (m * 60)
+      s <- Gen.chooseNum(0, remainingSecondsAfterMinutes % 60)
+      vd <- transformResultIntoGen(VivaDuration.from(f"$h%02d:$m%02d:$s%02d"))
+    } yield vd
 
   /**
    * Generates a TimeInterval of a random valid start date that has the duration passed
@@ -143,8 +190,6 @@ object Generators:
       interval <- transformResultIntoGen(TimeInterval.from(idtStart, idtEnd))
     } yield interval
 
-  //
-
   /**
    * Given a period of time and a duration, generates a random period of time within it
    *
@@ -161,12 +206,46 @@ object Generators:
       interval <- transformResultIntoGen(TimeInterval.from(idtStart, idtEnd))
     } yield interval
 
+  /**
+   * Given a list of TimeIntervals generates a list of AvailabilityAgenda
+   *
+   * @param intervalList time intervals to consider
+   */
+  def genAvailabilities(intervalList: List[TimeInterval]): Gen[List[AvailabilityAgenda]] =
+    for {
+      pref <- Gen.listOfN(intervalList.length, getAvailabilityAgendaPreference)
+      res <- pref.zip(intervalList).map(r => AvailabilityAgenda(r._2, r._1))
+    } yield res
 
-  def genExternal(interval: List[TimeInterval]): Gen[External] = ???
+  /**
+   * Given a list of TimeInterval, generates a External containing that intervals as availabilities
+   *
+   * @param intervalList intervals to convert into availabilities
+   * @param rids         the list of ResourceIds already generated
+   */
+  def genExternal(intervalList: List[TimeInterval], rids: List[ResourceId]): Gen[External] =
+    for {
+      id <- genResourceId(false)
+      name <- genResourceName
+      availabilities <- genAvailabilities(intervalList)
 
-  def genTeacher(interval: List[TimeInterval]): Gen[Teacher] = ???
+      external <- transformResultIntoGen(External.from(id, name, availabilities))
+    } yield external
 
-  def genVivaIntervals(numOfVivas: Int): Gen[List[TimeInterval]] = ???
+  /**
+   * Given a list of TimeInterval, generates a Teacher containing that intervals as availabilities
+   *
+   * @param intervalList intervals to convert into availabilities
+   * @param rids         the list of ResourceIds already generated
+   */
+  def genTeacher(intervalList: List[TimeInterval], rids: List[ResourceId]): Gen[Teacher] =
+    for {
+      id <- genResourceId(true)
+      name <- genResourceName
+      availabilities <- genAvailabilities(intervalList)
+
+      teacher <- transformResultIntoGen(Teacher.from(id, name, availabilities))
+    } yield teacher
 
   /**
    * Finds the eligible resources for a predefined viva interval. This function iterates over the already processed
@@ -248,7 +327,7 @@ object Generators:
       globalDuration <- genDuration
       globalTimeInterval <- genGlobalIntervalTime(globalDuration)
       vivaDuration <- genDurationWithCeiling(globalDuration)
-      vivaIntervals <- genVivaIntervals(numOfVivas)
+      vivaIntervals <- Gen.listOfN(numOfVivas, genVivaIntervalTimeOf(globalTimeInterval, vivaDuration))
       vivas <- genVivas(vivaIntervals)
       agenda <- transformResultIntoGen(Agenda.from(vivaDuration, vivas))
     } yield agenda
