@@ -1,11 +1,10 @@
 package pj.properties
 
 import org.scalacheck.Gen
+import pj.domain.*
 import pj.domain.DomainError.*
 import pj.domain.SimpleTypes.*
 import pj.domain.services.IntervalService.{meets, metBy, precededBy, precedes}
-import pj.domain.{Agenda, DomainError, External, Resource, Result, Teacher, TimeInterval, Viva}
-import pj.domain.{Agenda, AvailabilityAgenda, DomainError, External, Resource, Result, Teacher, TimeInterval, Viva}
 
 import java.time.{LocalDateTime, ZoneOffset}
 import scala.annotation.tailrec
@@ -25,6 +24,9 @@ object Generators:
   val VIVA_STUDENT_LENGTH_MAX = 15
   val AGENDA_VIVAS_MAX = 30
   val AGENDA_VIVAS_MIN = 5
+  val TEACHERS_PER_VIVA_MAX = 5
+  val EXTERNALS_PER_VIVA_MIN = 1
+  val EXTERNALS_PER_VIVA_MAX = 5
 
   /**
    * Converts a Result[T] into a Gen[T]
@@ -295,29 +297,40 @@ object Generators:
     val extraResources = genExtraResources(List(), amountToGen, currentIndex)
     Gen.pick(requiredAmount, eligibleResources ::: extraResources).flatMap(e => Gen.const((e.toList, extraResources)))
 
-  // The following fold behaves like this:
-  // acc._1 is 'List[String]' -> refers to the list of all available resources
-  // acc._2 is 'List[(TimeInterval, List[String])' -> refers to the output of the function where each time interval has
-  // its respective resources allocated
+  /**
+   * Generates a valid resource allocation for each predefined viva interval.
+   *
+   * @param resources     the list of available resources (the execution of this function can add new resources if
+   *                      needed with the purpose of making the allocation possible and valid)
+   * @param vivaIntervals the list of predefined viva intervals
+   * @return (list of available resources, resources per each predefined viva interval) wrapped in a Gen
+   */
   def genResourceAllocationForSetOfIntervals(resources: List[String], vivaIntervals: List[TimeInterval]): Gen[(List[String], List[(TimeInterval, List[String])])] =
-    val numOfAvailableTeachers = resources.count(r => r.matches("^T"))
-    val numOfAvailableExternals = resources.count(r => r.matches("^E"))
+    val numOfAvailableTeachers = resources.count(r => r.matches("^T.*"))
+    val numOfAvailableExternals = resources.count(r => r.matches("^E.*"))
 
-    vivaIntervals.foldLeft(Gen.const((List[String](), List[(TimeInterval, List[String])]())))((acc, e) => {
+    /*
+      The following fold behaves like this:
+      acc._1 is 'List[String]' -> refers to the list of all available resources
+      acc._2 is 'List[(TimeInterval, List[String])' -> refers to the output of the function where each time interval has
+      its respective resources allocated
+     */
+    vivaIntervals.foldLeft(Gen.const((resources, List[(TimeInterval, List[String])]())))((acc, e) => {
       acc.flatMap(innerAcc => {
         val eligibleResources = findEligibleResources(e, resources, innerAcc._2)
-        val eligibleTeachers = eligibleResources.filter(r => r.matches("^T"))
-        val eligibleExternals = eligibleResources.filter(r => r.matches("^E"))
+        val eligibleTeachers = eligibleResources.filter(r => r.matches("^T.*"))
+        val eligibleExternals = eligibleResources.filter(r => r.matches("^E.*"))
 
         for {
-          numOfTeachersToAllocate <- Gen.chooseNum(2, 10)
-          teacherAllocation <- genResourceAllocationForInterval("T", eligibleTeachers, numOfTeachersToAllocate, numOfAvailableTeachers)
-          numOfExternalsToAllocate <- Gen.chooseNum(0, 5)
-          externalAllocation <- genResourceAllocationForInterval("E", eligibleExternals, numOfExternalsToAllocate, numOfAvailableExternals)
+          numOfTeachersToAllocate <- Gen.chooseNum(2, TEACHERS_PER_VIVA_MAX)
+          teacherAllocation <- genResourceAllocationForInterval("T", eligibleTeachers, numOfTeachersToAllocate, numOfAvailableTeachers + 1)
+          numOfExternalsToAllocate <- Gen.chooseNum(EXTERNALS_PER_VIVA_MIN, EXTERNALS_PER_VIVA_MAX)
+          externalAllocation <- genResourceAllocationForInterval("E", eligibleExternals, numOfExternalsToAllocate, numOfAvailableExternals + 1)
         } yield (innerAcc._1 ::: teacherAllocation._2 ::: externalAllocation._2,
           (e, teacherAllocation._1 ::: externalAllocation._1) +: innerAcc._2)
       })
     })
+
 
   def genVivas(vivaIntervals: List[TimeInterval]): Gen[List[Viva]] = ???
 
