@@ -3,7 +3,7 @@ package pj.properties
 import org.scalacheck.Gen
 import pj.domain.DomainError.*
 import pj.domain.SimpleTypes.*
-import pj.domain.{Agenda, DomainError, External, Resource, Result, Teacher, TimeInterval, Viva}
+import pj.domain.{Agenda, AvailabilityAgenda, DomainError, External, Resource, Result, Teacher, TimeInterval, Viva}
 
 import java.time.{LocalDateTime, ZoneOffset}
 
@@ -141,8 +141,6 @@ object Generators:
       interval <- transformResultIntoGen(TimeInterval.from(idtStart, idtEnd))
     } yield interval
 
-  //
-
   /**
    * Given a period of time and a duration, generates a random period of time within it
    *
@@ -159,12 +157,46 @@ object Generators:
       interval <- transformResultIntoGen(TimeInterval.from(idtStart, idtEnd))
     } yield interval
 
+  /**
+   * Given a list of TimeIntervals generates a list of AvailabilityAgenda
+   *
+   * @param intervalList time intervals to consider
+   */
+  def genAvailabilities(intervalList: List[TimeInterval]): Gen[List[AvailabilityAgenda]] =
+    for {
+      pref <- Gen.listOfN(intervalList.length, getAvailabilityAgendaPreference)
+      res <- pref.zip(intervalList).map(r => AvailabilityAgenda(r._2, r._1))
+    } yield res
 
-  def genExternal(interval: List[TimeInterval]): Gen[External] = ???
+  /**
+   * Given a list of TimeInterval, generates a External containing that intervals as availabilities
+   *
+   * @param intervalList intervals to convert into availabilities
+   * @param rids         the list of ResourceIds already generated
+   */
+  def genExternal(intervalList: List[TimeInterval], rids: List[ResourceId]): Gen[External] =
+    for {
+      id <- genResourceId(false, rids)
+      name <- genResourceName
+      availabilities <- genAvailabilities(intervalList)
 
-  def genTeacher(interval: List[TimeInterval]): Gen[Teacher] = ???
+      external <- transformResultIntoGen(External.from(id, name, availabilities))
+    } yield external
 
-  def genVivaIntervals(numOfVivas: Int): Gen[List[TimeInterval]] = ???
+  /**
+   * Given a list of TimeInterval, generates a Teacher containing that intervals as availabilities
+   *
+   * @param intervalList intervals to convert into availabilities
+   * @param rids         the list of ResourceIds already generated
+   */
+  def genTeacher(intervalList: List[TimeInterval], rids: List[ResourceId]): Gen[Teacher] =
+    for {
+      id <- genResourceId(true, rids)
+      name <- genResourceName
+      availabilities <- genAvailabilities(intervalList)
+
+      teacher <- transformResultIntoGen(Teacher.from(id, name, availabilities))
+    } yield teacher
 
   def genVivas(vivaIntervals: List[TimeInterval]): Gen[List[Viva]] = ???
 
@@ -174,7 +206,7 @@ object Generators:
       globalDuration <- genDuration
       globalTimeInterval <- genGlobalIntervalTime(globalDuration)
       vivaDuration <- genDurationWithCeiling(globalDuration)
-      vivaIntervals <- genVivaIntervals(numOfVivas)
+      vivaIntervals <- Gen.listOfN(numOfVivas, genVivaIntervalTimeOf(globalTimeInterval, vivaDuration))
       vivas <- genVivas(vivaIntervals)
       agenda <- transformResultIntoGen(Agenda.from(vivaDuration, vivas))
     } yield agenda
