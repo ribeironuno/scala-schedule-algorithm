@@ -1,11 +1,10 @@
 package pj.properties
 
 import org.scalacheck.Gen
+import pj.domain.*
 import pj.domain.DomainError.*
 import pj.domain.SimpleTypes.*
 import pj.domain.services.IntervalService.{meets, metBy, precededBy, precedes}
-import pj.domain.{Agenda, DomainError, External, Resource, Result, Teacher, TimeInterval, Viva}
-import pj.domain.{Agenda, AvailabilityAgenda, DomainError, External, Resource, Result, Teacher, TimeInterval, Viva}
 
 import java.time.{LocalDateTime, ZoneOffset}
 import scala.annotation.tailrec
@@ -25,6 +24,13 @@ object Generators:
   val VIVA_STUDENT_LENGTH_MAX = 15
   val AGENDA_VIVAS_MAX = 30
   val AGENDA_VIVAS_MIN = 5
+  val TEACHERS_PER_VIVA_MAX = 5
+  val EXTERNALS_PER_VIVA_MIN = 1
+  val EXTERNALS_PER_VIVA_MAX = 5
+  val AGENDA_TEACHERS_MIN = 2
+  val AGENDA_TEACHERS_MAX = 10
+  val AGENDA_EXTERNALS_MIN = 2
+  val AGENDA_EXTERNALS_MAX = 15
 
   /**
    * Converts a Result[T] into a Gen[T]
@@ -295,32 +301,112 @@ object Generators:
     val extraResources = genExtraResources(List(), amountToGen, currentIndex)
     Gen.pick(requiredAmount, eligibleResources ::: extraResources).flatMap(e => Gen.const((e.toList, extraResources)))
 
-  // The following fold behaves like this:
-  // acc._1 is 'List[String]' -> refers to the list of all available resources
-  // acc._2 is 'List[(TimeInterval, List[String])' -> refers to the output of the function where each time interval has
-  // its respective resources allocated
+  /**
+   * Generates a valid resource allocation for each predefined viva interval.
+   *
+   * @param resources     the list of available resources (the execution of this function can add new resources if
+   *                      needed with the purpose of making the allocation possible and valid)
+   * @param vivaIntervals the list of predefined viva intervals
+   * @return (list of available resources, resources per each predefined viva interval) wrapped in a Gen
+   */
   def genResourceAllocationForSetOfIntervals(resources: List[String], vivaIntervals: List[TimeInterval]): Gen[(List[String], List[(TimeInterval, List[String])])] =
-    val numOfAvailableTeachers = resources.count(r => r.matches("^T"))
-    val numOfAvailableExternals = resources.count(r => r.matches("^E"))
+    val numOfAvailableTeachers = resources.count(r => r.matches("^T.*"))
+    val numOfAvailableExternals = resources.count(r => r.matches("^E.*"))
 
-    vivaIntervals.foldLeft(Gen.const((List[String](), List[(TimeInterval, List[String])]())))((acc, e) => {
+    /*
+      The following fold behaves like this:
+      acc._1 is 'List[String]' -> refers to the list of all available resources
+      acc._2 is 'List[(TimeInterval, List[String])' -> refers to the output of the function where each time interval has
+      its respective resources allocated
+     */
+    vivaIntervals.foldLeft(Gen.const((resources, List[(TimeInterval, List[String])]())))((acc, e) => {
       acc.flatMap(innerAcc => {
         val eligibleResources = findEligibleResources(e, resources, innerAcc._2)
-        val eligibleTeachers = eligibleResources.filter(r => r.matches("^T"))
-        val eligibleExternals = eligibleResources.filter(r => r.matches("^E"))
+        val eligibleTeachers = eligibleResources.filter(r => r.matches("^T.*"))
+        val eligibleExternals = eligibleResources.filter(r => r.matches("^E.*"))
 
         for {
-          numOfTeachersToAllocate <- Gen.chooseNum(2, 10)
-          teacherAllocation <- genResourceAllocationForInterval("T", eligibleTeachers, numOfTeachersToAllocate, numOfAvailableTeachers)
-          numOfExternalsToAllocate <- Gen.chooseNum(0, 5)
-          externalAllocation <- genResourceAllocationForInterval("E", eligibleExternals, numOfExternalsToAllocate, numOfAvailableExternals)
+          numOfTeachersToAllocate <- Gen.chooseNum(2, TEACHERS_PER_VIVA_MAX)
+          teacherAllocation <- genResourceAllocationForInterval("T", eligibleTeachers, numOfTeachersToAllocate, numOfAvailableTeachers + 1)
+          numOfExternalsToAllocate <- Gen.chooseNum(EXTERNALS_PER_VIVA_MIN, EXTERNALS_PER_VIVA_MAX)
+          externalAllocation <- genResourceAllocationForInterval("E", eligibleExternals, numOfExternalsToAllocate, numOfAvailableExternals + 1)
         } yield (innerAcc._1 ::: teacherAllocation._2 ::: externalAllocation._2,
           (e, teacherAllocation._1 ::: externalAllocation._1) +: innerAcc._2)
       })
     })
 
-  def genVivas(vivaIntervals: List[TimeInterval]): Gen[List[Viva]] = ???
+  /**
+   * Generates a viva jury given a list of resources. This method distributes the allocated resources randomly by the
+   * viva jury roles, guaranteeing that the jury will be valid.
+   *
+   * @param resources the list of resources that will be part of the jury
+   * @return a viva jury
+   */
+  def genVivaJury(resources: List[Resource]): Gen[VivaJury] =
+    val teachers = resources.collect { case t: Teacher => t }
+    val externals = resources.collect { case e: External => e }
 
+    val jury = for {
+      president <- Gen.pick(1, teachers).flatMap(seq => seq.headOption.fold(Gen.fail)(Gen.const))
+      advisor <- Gen.pick(1, teachers).flatMap(seq => seq.headOption.fold(Gen.fail)(Gen.const))
+      numOfCoAdvisorTeachers <- Gen.chooseNum(0, teachers.size - 2)
+      numOfCoAdvisorExternals <- Gen.chooseNum(0, externals.size)
+      tCoAdvisors <- Gen.pick(numOfCoAdvisorTeachers, teachers)
+      eCoAdvisors <- Gen.pick(numOfCoAdvisorExternals, externals)
+      numOfSupervisors <- Gen.chooseNum(0, externals.size - numOfCoAdvisorExternals)
+      supervisors <- Gen.pick(numOfSupervisors, externals)
+    } yield VivaJury.from(president, advisor, tCoAdvisors.toList ::: eCoAdvisors.toList, supervisors.toList)
+
+    jury.flatMap(jury => jury.fold(_ => Gen.fail, jury => jury))
+
+  /**
+   * Generates a list of valid vivas.
+   *
+   * @param vivaIntervals        the set of predefined intervals for which the vivas will occur
+   * @param numOfAgendaTeachers  the number of available teachers (this value may not correlate to the output if the
+   *                             number of teachers is not enough to make the agenda valid)
+   * @param numOfAgendaExternals the number of available externals (this value may not correlate to the output if the
+   *                             number of externals is not enough to make the agenda valid)
+   * @return a list of vivas
+   */
+  def genVivas(vivaIntervals: List[TimeInterval], numOfAgendaTeachers: Int, numOfAgendaExternals: Int): Gen[List[Viva]] =
+
+    @tailrec
+    def buildResources(resourceFlag: String, resources: List[String], counter: Int): List[String] =
+      if counter <= 0
+      then resources
+      else buildResources(resourceFlag, s"$resourceFlag$counter" +: resources, counter)
+
+    val resources = buildResources("T", List(), numOfAgendaTeachers) ::: buildResources("E", List(), numOfAgendaExternals)
+
+    for {
+      rawResourcesAllocation <- genResourceAllocationForSetOfIntervals(resources, vivaIntervals)
+      resources <- rawResourcesAllocation._1.foldLeft(Gen.const(Map[String, Resource]()))((acc, e) => {
+        if e.matches("^T")
+        then ??? //pedir para meter o resorceId a ser gerado dentro do genTeacher
+        else ???
+      })
+      resourcesAllocation <- rawResourcesAllocation._2.foldLeft(Gen.const(List[(TimeInterval, List[Resource])]()))((acc, e) => {
+        acc.flatMap(innerAcc => {
+          (e._1, e._2.foldLeft(List[Resource]())((acc, e) => resources.get(e).fold(acc)(r => r +: acc))) +: innerAcc
+        })
+      })
+      vivas <- resourcesAllocation.foldLeft(Gen.const(List[Viva]()))((acc, e) => {
+        acc.flatMap(innerAcc => {
+          for {
+            title <- genVivaTitle
+            student <- genVivaStudent
+            jury <- genVivaJury(e._2)
+          } yield Viva(title, student, jury) +: innerAcc
+        })
+      })
+    } yield vivas
+
+  /**
+   * Generates a valid agenda
+   *
+   * @return the agenda
+   */
   def genAgenda(): Gen[Agenda] =
     for {
       numOfVivas <- Gen.chooseNum(AGENDA_VIVAS_MIN, AGENDA_VIVAS_MAX)
@@ -328,6 +414,8 @@ object Generators:
       globalTimeInterval <- genGlobalIntervalTime(globalDuration)
       vivaDuration <- genDurationWithCeiling(globalDuration)
       vivaIntervals <- Gen.listOfN(numOfVivas, genVivaIntervalTimeOf(globalTimeInterval, vivaDuration))
-      vivas <- genVivas(vivaIntervals)
+      numOfAgendaTeachers <- Gen.chooseNum(AGENDA_TEACHERS_MIN, AGENDA_TEACHERS_MAX)
+      numOfAgendaExternals <- Gen.chooseNum(AGENDA_EXTERNALS_MIN, AGENDA_EXTERNALS_MAX)
+      vivas <- genVivas(vivaIntervals, numOfAgendaTeachers, numOfAgendaExternals)
       agenda <- transformResultIntoGen(Agenda.from(vivaDuration, vivas))
     } yield agenda
