@@ -1,7 +1,12 @@
 package pj.properties
 
-import org.scalacheck.Prop.forAll
+import org.scalacheck.Prop.{all, forAll}
 import org.scalacheck.{Properties, Test}
+import pj.domain.SimpleTypes.{AvailabilityAgendaPreference, SchedulePreference}
+import pj.domain.schedule.ScheduleMS01.execScheduleMS01
+import pj.domain.services.IntervalService
+import pj.domain.services.IntervalService.*
+import pj.domain.{AvailabilityAgenda, AvailabilitySchedule, ScheduleViva, Viva, VivaJury}
 import pj.properties.Generators.*
 
 class ScheduleServiceProperties extends Properties("ScheduleService"):
@@ -87,3 +92,107 @@ class ScheduleServiceProperties extends Properties("ScheduleService"):
     }
 
   // IntervalTime ------------------------------------------------------------------------------------------------------
+
+
+  // Agenda ------------------------------------------------------------------------------------------------------------
+
+  /**
+   * Verifies if one AvailabilityAgenda is scheduled to the AvailabilitySchedule provided
+   */
+  val isAgendaIntervalScheduled: (AvailabilitySchedule, AvailabilityAgenda) => Boolean =
+    (scheduleInterval: AvailabilitySchedule, agendaInterval: AvailabilityAgenda) =>
+      !starts(scheduleInterval, agendaInterval) &&
+        !IntervalService.equals(scheduleInterval, agendaInterval) &&
+        !during(scheduleInterval, agendaInterval) &&
+        !finishes(scheduleInterval, agendaInterval) &&
+        !contains(scheduleInterval, agendaInterval)
+
+  /**
+   * Receives an AvailabilitySchedule and returns what is the preference of the corresponding resources' AvailabilityAgenda
+   */
+  def prefOfResourceScheduleInterval(scheduleInterval: AvailabilitySchedule,
+                                     agendaIntervalList: List[AvailabilityAgenda]): Option[AvailabilityAgendaPreference] =
+    agendaIntervalList.find(agendaInterval => isAgendaIntervalScheduled(scheduleInterval, agendaInterval)) match
+      // Checks if it was found a compatible interval
+      case Some(i) => Some(i.preference)
+      case None => None
+
+  /**
+   * Returns the sum of all viva's resources' preference that matches the AvailabilitySchedule
+   */
+  def sumPrefVivaAgainstIntervalSchedule(scheduleInterval: AvailabilitySchedule,
+                                         agendaViva: Viva): Option[SchedulePreference] =
+    val resources = agendaViva.jury.president :: agendaViva.jury.advisor :: agendaViva.jury.coAdvisors ::: agendaViva.jury.supervisors
+    resources.foldLeft(Option(SchedulePreference.zero))((accOpt, r) =>
+      accOpt.flatMap(acc =>
+        prefOfResourceScheduleInterval(scheduleInterval, r.availabilities).map(pref => acc + pref))
+    )
+
+  property("The number of scheduled vivas must be equals to the agenda's vivas") =
+    forAll(genAgenda()) { agenda => {
+      execScheduleMS01(agenda) match
+        case Right(schedule) => schedule.scheduledVivas.sizeCompare(agenda.vivas) == 0
+        case Left(e) => false
+    }
+    }
+
+  property("Schedule total preference must always be equals to the sum of all agenda viva's resource's preference") =
+    // Calculates the sum of agenda's viva's preferences taking in consideration the intervals already scheduled for each one
+    def sumPrefVivasList(scheduleVivaList: List[ScheduleViva], agendaVivaList: List[Viva]): Option[SchedulePreference] =
+      scheduleVivaList.foldLeft(Option(SchedulePreference.zero))((accOpt, scheduleViva) =>
+        agendaVivaList.find(agendaViva => agendaViva.title == scheduleViva.viva.title) match
+          case Some(v) => accOpt.flatMap(acc =>
+            sumPrefVivaAgainstIntervalSchedule(scheduleViva.aSchedule, v).map(pref => acc + pref))
+          case _ => None)
+
+    forAll(genAgenda()) { agenda => {
+      execScheduleMS01(agenda) match
+        case Right(schedule) => schedule.preference == sumPrefVivasList(schedule.scheduledVivas, agenda.vivas)
+        case Left(e) => false
+    }
+    }
+
+  property("Schedule total preference must always be equals to the sum of each scheduled viva's preference") =
+    forAll(genAgenda()) { agenda => {
+      execScheduleMS01(agenda) match
+        case Left(e) => false
+        case Right(schedule) =>
+          val calcPref = schedule.scheduledVivas.foldLeft(SchedulePreference.zero)((acc, scheduleViva) =>
+            acc + scheduleViva.aSchedule.preference)
+          
+          schedule.preference == calcPref
+    }
+    }
+
+  property("Each schedule viva's info must always be equals to each corresponding agenda viva's info") =
+    def sameResources(scheduleJury: VivaJury, agendaJury: VivaJury): Boolean =
+      val scheduleResources = scheduleJury.president :: scheduleJury.advisor :: scheduleJury.coAdvisors ::: scheduleJury.supervisors
+      val agendaResources = agendaJury.president :: agendaJury.advisor :: agendaJury.coAdvisors ::: agendaJury.supervisors
+
+      val matchesCount = scheduleResources.foldLeft(0)((acc, scheduleResource) =>
+        agendaResources.find(ar => ar.rName == scheduleResource.rName && ar.rName == scheduleResource.rName) match
+          case Some(_) => acc + 1
+          case _ => acc
+      )
+      matchesCount == scheduleResources.length
+
+    def vivasInfoEquals(scheduleViva: ScheduleViva, agendaViva: Viva): Boolean =
+      sumPrefVivaAgainstIntervalSchedule(scheduleViva.aSchedule, agendaViva) match
+        case Some(pref) => scheduleViva.viva.title == agendaViva.title &&
+          scheduleViva.viva.student == agendaViva.student &&
+          sameResources(scheduleViva.viva.jury, agendaViva.jury) &&
+          scheduleViva.aSchedule.preference == pref
+        case _ => false
+
+    forAll(genAgenda()) { agenda => {
+      execScheduleMS01(agenda) match
+        case Left(e) => false
+        case Right(schedule) =>
+          val numValidVivas = schedule.scheduledVivas.foldLeft(0)((acc, scheduleViva) =>
+            agenda.vivas.find(agendaViva => agendaViva.title == scheduleViva.viva.title) match
+              case Some(agendaViva) => if vivasInfoEquals(scheduleViva, agendaViva) then acc + 1 else acc
+              case _ => acc)
+          
+          numValidVivas == schedule.scheduledVivas.length
+    }
+    }

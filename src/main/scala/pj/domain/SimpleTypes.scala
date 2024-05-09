@@ -90,6 +90,9 @@ object SimpleTypes:
   object SchedulePreference:
     def zero: SchedulePreference = 0
 
+    def from(domainError: String => DomainError)(sPreferenceInt: Int): Result[SchedulePreference] =
+      if (sPreferenceInt < 0) Left(domainError(s"$sPreferenceInt")) else Right(sPreferenceInt)
+
     extension (S: SchedulePreference)
       @targetName("SchedulePreferencePlus")
       def +(s: AvailabilityAgendaPreference | SchedulePreference): SchedulePreference = s + S
