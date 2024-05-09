@@ -1,7 +1,7 @@
 package pj.properties
 
 import org.scalacheck.Prop.forAll
-import org.scalacheck.{Properties, Test}
+import org.scalacheck.{Gen, Properties, Test}
 import pj.properties.Generators.*
 
 class ScheduleServiceProperties extends Properties("ScheduleService"):
@@ -14,7 +14,7 @@ class ScheduleServiceProperties extends Properties("ScheduleService"):
   override def overrideParameters(prms: Test.Parameters): Test.Parameters =
     prms.withMinSuccessfulTests(MIN_SUCCESSFUL_TESTS)
 
-  // Resources ---------------------------------------------------------------------------------------------------------
+  //Resources ---------------------------------------------------------------------------------------------------------
 
   property("ResourceID must be valid (Teachers)") =
     forAll(genResourceId(true)) { rid =>
@@ -87,3 +87,53 @@ class ScheduleServiceProperties extends Properties("ScheduleService"):
     }
 
   // IntervalTime ------------------------------------------------------------------------------------------------------
+
+
+  // Resource Allocation for Interval ----------------------------------------------------------------------------------
+
+  def genResourcesAllocation: Gen[((List[String], List[String]), Int, Int, List[String], String)] =
+    for {
+      resourceFlag <- Gen.pick(1, List("T", "E")).flatMap(seq => seq.headOption.fold(Gen.fail)(e => e))
+      numOfAvailableResources <-
+        if resourceFlag == "T"
+        then Gen.chooseNum(AGENDA_TEACHERS_MIN, AGENDA_TEACHERS_MAX)
+        else Gen.chooseNum(AGENDA_EXTERNALS_MIN, AGENDA_EXTERNALS_MAX)
+      availableResources <- Gen.const(Generators.buildResources(resourceFlag, numOfAvailableResources))
+      numOfEligibleResources <- Gen.chooseNum(0, availableResources.size)
+      eligibleResources <- Gen.pick(numOfEligibleResources, availableResources)
+      numOfRequiredResources <-
+        if resourceFlag == "T"
+        then Gen.chooseNum(2, TEACHERS_PER_VIVA_MAX)
+        else Gen.chooseNum(EXTERNALS_PER_VIVA_MIN, EXTERNALS_PER_VIVA_MAX)
+      allocation <- genResourceAllocationForInterval(resourceFlag, eligibleResources.toList, numOfRequiredResources, numOfAvailableResources + 1)
+    } yield (
+      allocation,
+      numOfRequiredResources,
+      numOfRequiredResources - numOfEligibleResources,
+      availableResources,
+      resourceFlag
+    )
+
+  property("size of allocated resources must be equal to the num of required resources") =
+    forAll(genResourcesAllocation):
+      result => result._1._1.sizeIs == result._2
+
+
+  property("size of generated (extra) resources must be greater or equal than the difference between the required and eligible") =
+    forAll(genResourcesAllocation):
+      result => result._1._2.sizeIs >= result._3
+
+  property("generated (extra) resources indexes must be the subsequent to the available resources indexes") =
+    forAll(genResourcesAllocation) {
+      result => {
+        if result._1._2.isEmpty
+        then true
+        else result._4.find(r => r.matches(s"^${result._5}.*")).fold(true)(r => {
+          try
+            val maxIndex = r.substring(1).toInt
+            result._1._2.count(r => r.substring(1).toInt > maxIndex) == result._1._2.size
+          catch
+            case e: Exception => false
+        })
+      }
+    }
