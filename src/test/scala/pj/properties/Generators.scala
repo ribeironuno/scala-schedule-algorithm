@@ -335,8 +335,40 @@ object Generators:
       })
     })
 
-  def genVivaJury(resources: List[Resource]): Gen[VivaJury] = ???
+  /**
+   * Generates a viva jury given a list of resources. This method distributes the allocated resources randomly by the
+   * viva jury roles, guaranteeing that the jury will be valid.
+   *
+   * @param resources the list of resources that will be part of the jury
+   * @return a viva jury
+   */
+  def genVivaJury(resources: List[Resource]): Gen[VivaJury] =
+    val teachers = resources.collect { case t: Teacher => t }
+    val externals = resources.collect { case e: External => e }
 
+    val jury = for {
+      president <- Gen.pick(1, teachers).flatMap(seq => seq.headOption.fold(Gen.fail)(Gen.const))
+      advisor <- Gen.pick(1, teachers).flatMap(seq => seq.headOption.fold(Gen.fail)(Gen.const))
+      numOfCoAdvisorTeachers <- Gen.chooseNum(0, teachers.size - 2)
+      numOfCoAdvisorExternals <- Gen.chooseNum(0, externals.size)
+      tCoAdvisors <- Gen.pick(numOfCoAdvisorTeachers, teachers)
+      eCoAdvisors <- Gen.pick(numOfCoAdvisorExternals, externals)
+      numOfSupervisors <- Gen.chooseNum(0, externals.size - numOfCoAdvisorExternals)
+      supervisors <- Gen.pick(numOfSupervisors, externals)
+    } yield VivaJury.from(president, advisor, tCoAdvisors.toList ::: eCoAdvisors.toList, supervisors.toList)
+
+    jury.flatMap(jury => jury.fold(_ => Gen.fail, jury => jury))
+
+  /**
+   * Generates a list of valid vivas.
+   *
+   * @param vivaIntervals        the set of predefined intervals for which the vivas will occur
+   * @param numOfAgendaTeachers  the number of available teachers (this value may not correlate to the output if the
+   *                             number of teachers is not enough to make the agenda valid)
+   * @param numOfAgendaExternals the number of available externals (this value may not correlate to the output if the
+   *                             number of externals is not enough to make the agenda valid)
+   * @return a list of vivas
+   */
   def genVivas(vivaIntervals: List[TimeInterval], numOfAgendaTeachers: Int, numOfAgendaExternals: Int): Gen[List[Viva]] =
 
     @tailrec
@@ -370,13 +402,20 @@ object Generators:
       })
     } yield vivas
 
-//  def genAgenda(): Gen[Agenda] =
-//    for {
-//      numOfVivas <- Gen.chooseNum(AGENDA_VIVAS_MIN, AGENDA_VIVAS_MAX)
-//      globalDuration <- genDuration
-//      globalTimeInterval <- genGlobalIntervalTime(globalDuration)
-//      vivaDuration <- genDurationWithCeiling(globalDuration)
-//      vivaIntervals <- Gen.listOfN(numOfVivas, genVivaIntervalTimeOf(globalTimeInterval, vivaDuration))
-//      vivas <- genVivas(vivaIntervals)
-//      agenda <- transformResultIntoGen(Agenda.from(vivaDuration, vivas))
-//    } yield agenda
+  /**
+   * Generates a valid agenda
+   *
+   * @return the agenda
+   */
+  def genAgenda(): Gen[Agenda] =
+    for {
+      numOfVivas <- Gen.chooseNum(AGENDA_VIVAS_MIN, AGENDA_VIVAS_MAX)
+      globalDuration <- genDuration
+      globalTimeInterval <- genGlobalIntervalTime(globalDuration)
+      vivaDuration <- genDurationWithCeiling(globalDuration)
+      vivaIntervals <- Gen.listOfN(numOfVivas, genVivaIntervalTimeOf(globalTimeInterval, vivaDuration))
+      numOfAgendaTeachers <- Gen.chooseNum(AGENDA_TEACHERS_MIN, AGENDA_TEACHERS_MAX)
+      numOfAgendaExternals <- Gen.chooseNum(AGENDA_EXTERNALS_MIN, AGENDA_EXTERNALS_MAX)
+      vivas <- genVivas(vivaIntervals, numOfAgendaTeachers, numOfAgendaExternals)
+      agenda <- transformResultIntoGen(Agenda.from(vivaDuration, vivas))
+    } yield agenda
