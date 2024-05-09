@@ -27,6 +27,10 @@ object Generators:
   val TEACHERS_PER_VIVA_MAX = 5
   val EXTERNALS_PER_VIVA_MIN = 1
   val EXTERNALS_PER_VIVA_MAX = 5
+  val AGENDA_TEACHERS_MIN = 2
+  val AGENDA_TEACHERS_MAX = 10
+  val AGENDA_EXTERNALS_MIN = 2
+  val AGENDA_EXTERNALS_MAX = 15
 
   /**
    * Converts a Result[T] into a Gen[T]
@@ -331,16 +335,48 @@ object Generators:
       })
     })
 
+  def genVivaJury(resources: List[Resource]): Gen[VivaJury] = ???
 
-  def genVivas(vivaIntervals: List[TimeInterval]): Gen[List[Viva]] = ???
+  def genVivas(vivaIntervals: List[TimeInterval], numOfAgendaTeachers: Int, numOfAgendaExternals: Int): Gen[List[Viva]] =
 
-  def genAgenda(): Gen[Agenda] =
+    @tailrec
+    def buildResources(resourceFlag: String, resources: List[String], counter: Int): List[String] =
+      if counter <= 0
+      then resources
+      else buildResources(resourceFlag, s"$resourceFlag$counter" +: resources, counter)
+
+    val resources = buildResources("T", List(), numOfAgendaTeachers) ::: buildResources("E", List(), numOfAgendaExternals)
+
     for {
-      numOfVivas <- Gen.chooseNum(AGENDA_VIVAS_MIN, AGENDA_VIVAS_MAX)
-      globalDuration <- genDuration
-      globalTimeInterval <- genGlobalIntervalTime(globalDuration)
-      vivaDuration <- genDurationWithCeiling(globalDuration)
-      vivaIntervals <- Gen.listOfN(numOfVivas, genVivaIntervalTimeOf(globalTimeInterval, vivaDuration))
-      vivas <- genVivas(vivaIntervals)
-      agenda <- transformResultIntoGen(Agenda.from(vivaDuration, vivas))
-    } yield agenda
+      rawResourcesAllocation <- genResourceAllocationForSetOfIntervals(resources, vivaIntervals)
+      resources <- rawResourcesAllocation._1.foldLeft(Gen.const(Map[String, Resource]()))((acc, e) => {
+        if e.matches("^T")
+        then ??? //pedir para meter o resorceId a ser gerado dentro do genTeacher
+        else ???
+      })
+      resourcesAllocation <- rawResourcesAllocation._2.foldLeft(Gen.const(List[(TimeInterval, List[Resource])]()))((acc, e) => {
+        acc.flatMap(innerAcc => {
+          (e._1, e._2.foldLeft(List[Resource]())((acc, e) => resources.get(e).fold(acc)(r => r +: acc))) +: innerAcc
+        })
+      })
+      vivas <- resourcesAllocation.foldLeft(Gen.const(List[Viva]()))((acc, e) => {
+        acc.flatMap(innerAcc => {
+          for {
+            title <- genVivaTitle
+            student <- genVivaStudent
+            jury <- genVivaJury(e._2)
+          } yield Viva(title, student, jury) +: innerAcc
+        })
+      })
+    } yield vivas
+
+//  def genAgenda(): Gen[Agenda] =
+//    for {
+//      numOfVivas <- Gen.chooseNum(AGENDA_VIVAS_MIN, AGENDA_VIVAS_MAX)
+//      globalDuration <- genDuration
+//      globalTimeInterval <- genGlobalIntervalTime(globalDuration)
+//      vivaDuration <- genDurationWithCeiling(globalDuration)
+//      vivaIntervals <- Gen.listOfN(numOfVivas, genVivaIntervalTimeOf(globalTimeInterval, vivaDuration))
+//      vivas <- genVivas(vivaIntervals)
+//      agenda <- transformResultIntoGen(Agenda.from(vivaDuration, vivas))
+//    } yield agenda
