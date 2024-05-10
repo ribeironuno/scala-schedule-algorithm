@@ -1,6 +1,7 @@
 package pj.domain.services
 
 import pj.domain.Interval
+import pj.domain.SimpleTypes.VivaDuration
 import pj.domain.services.ListService.*
 
 /**
@@ -51,3 +52,10 @@ object IntervalService:
       case List(_) => false // only one element
       case _ => false // empty list
     hasInvalidIntervals
+
+  /**
+   * Verifies if the interval has the exact duration given
+   *
+   */
+  def intervalHasExactDuration(interval: Interval, duration: VivaDuration): Boolean =
+    interval.end.toSeconds - interval.start.toSeconds == duration.toSeconds
