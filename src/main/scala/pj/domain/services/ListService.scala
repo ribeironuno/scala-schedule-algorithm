@@ -1,5 +1,7 @@
 package pj.domain.services
 
+import pj.domain.Result
+
 import scala.Ordered
 import math.Ordered.orderingToOrdered
 
@@ -12,3 +14,11 @@ object ListService:
 
   def sortList[T: Ordering](l: List[T]): List[T] =
     l.sortWith((s, t) => s.compare(t) < 0)
+
+  def sequence[T](list: List[Result[T]]): Result[List[T]] =
+    list.foldRight(Right(Nil): Result[List[T]]) { (result, acc) =>
+      for {
+        value <- result
+        list <- acc
+      } yield value :: list
+    }

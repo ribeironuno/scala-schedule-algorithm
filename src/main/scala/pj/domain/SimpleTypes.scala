@@ -90,6 +90,9 @@ object SimpleTypes:
   object SchedulePreference:
     def zero: SchedulePreference = 0
 
+    def from(domainError: String => DomainError)(sPreferenceInt: Int): Result[SchedulePreference] =
+      if (sPreferenceInt < 0) Left(domainError(s"$sPreferenceInt")) else Right(sPreferenceInt)
+
     extension (S: SchedulePreference)
       @targetName("SchedulePreferencePlus")
       def +(s: AvailabilityAgendaPreference | SchedulePreference): SchedulePreference = s + S
@@ -114,4 +117,3 @@ object SimpleTypes:
       def fitsInto(a: IntervalDateTime, b: IntervalDateTime): Boolean =
         try Math.abs(Duration.between(a, b).toSeconds) - v.toSecondOfDay >= 0
         catch case _ => false
-      def isLess(v2: VivaDuration): Boolean = ???

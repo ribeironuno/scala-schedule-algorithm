@@ -8,7 +8,6 @@ import pj.domain.services.IntervalService.{meets, metBy, precededBy, precedes}
 
 import java.time.{LocalDateTime, ZoneOffset}
 import scala.annotation.tailrec
-import scala.collection.immutable.Set
 
 object Generators:
 
@@ -44,33 +43,20 @@ object Generators:
    * Generates a ResourceId
    *
    * @param isTeacher defines if the resource to generate is a teacher or an external
+   * @param rids      the list of existing ResourceIds
    */
-  def genResourceId(isTeacher: Boolean): Gen[ResourceId] =
+  def genResourceId(isTeacher: Boolean, rids: List[ResourceId]): Gen[ResourceId] =
     val prefix = if (isTeacher) "T" else "E"
 
-    for {
+    val rid = for {
       num <- Gen.chooseNum(RESOURCE_ID_MIN, RESOURCE_ID_MAX)
       rid <- transformResultIntoGen(ResourceId.from(prefix + "%03d".format(num)))
     } yield rid
 
-  /**
-   * Generates a set of unique ResourceIds
-   *
-   * @param isTeacher defines if the resource to generate is a teacher or an external
-   * @param size      the number of unique ResourceIds to generate
-   */
-  def genResourceIds(isTeacher: Boolean, size: Int): Gen[Set[ResourceId]] =
-    def genUniqueResourceId(existingIds: Set[ResourceId]): Gen[ResourceId] =
-      genResourceId(isTeacher).flatMap { id =>
-        if (existingIds.contains(id)) genUniqueResourceId(existingIds)
-        else Gen.const(id)
-      }
-
-    def loop(n: Int, acc: Set[ResourceId]): Gen[Set[ResourceId]] =
-      if (n <= 0) Gen.const(acc)
-      else genUniqueResourceId(acc).flatMap(id => loop(n - 1, acc + id))
-
-    loop(size, Set.empty)
+    rid.flatMap { id =>
+      if (rids.contains(id)) genResourceId(isTeacher, rids)
+      else Gen.const(id)
+    }
 
   /**
    * Generates a ResourceName
@@ -97,59 +83,33 @@ object Generators:
    * Generates a VivaTitle
    *
    */
-  def genVivaTitle: Gen[VivaTitle] =
-    for {
+  def genVivaTitle(vtl: List[VivaTitle]): Gen[VivaTitle] =
+    val vt = for {
       charsLen <- Gen.chooseNum(VIVA_TITLE_LENGTH_MIN, VIVA_TITLE_LENGTH_MAX)
       chars <- Gen.listOfN(charsLen, Gen.alphaLowerChar)
       vt <- transformResultIntoGen(VivaTitle.from(chars.mkString))
     } yield vt
 
-  /**
-   * Generates a set of unique VivaTitles
-   *
-   * @param size the number of unique VivaTitles to generate
-   */
-  def genVivaTitles(size: Int): Gen[Set[VivaTitle]] =
-    def genUniqueVivaTitle(existingTitles: Set[VivaTitle]): Gen[VivaTitle] =
-      genVivaTitle.flatMap { title =>
-        if (existingTitles.contains(title)) genUniqueVivaTitle(existingTitles)
-        else Gen.const(title)
-      }
-
-    def loop(n: Int, acc: Set[VivaTitle]): Gen[Set[VivaTitle]] =
-      if (n <= 0) Gen.const(acc)
-      else genUniqueVivaTitle(acc).flatMap(title => loop(n - 1, acc + title))
-
-    loop(size, Set.empty)
+    vt.flatMap { title =>
+      if (vtl.contains(title)) genVivaTitle(vtl)
+      else Gen.const(title)
+    }
 
   /**
    * Generates a VivaStudent
    *
    */
-  def genVivaStudent: Gen[VivaStudent] =
-    for {
+  def genVivaStudent(vsl: List[VivaStudent]): Gen[VivaStudent] =
+    val vs = for {
       charsLen <- Gen.chooseNum(VIVA_STUDENT_LENGTH_MIN, VIVA_STUDENT_LENGTH_MAX)
       chars <- Gen.listOfN(charsLen, Gen.alphaLowerChar)
       vs <- transformResultIntoGen(VivaStudent.from(chars.mkString))
     } yield vs
 
-  /**
-   * Generates a set of unique VivaStudents
-   *
-   * @param size the number of unique VivaStudents to generate
-   */
-  def genVivaStudents(size: Int): Gen[Set[VivaStudent]] =
-    def genUniqueVivaStudent(existingStudents: Set[VivaStudent]): Gen[VivaStudent] =
-      genVivaStudent.flatMap { student =>
-        if (existingStudents.contains(student)) genUniqueVivaStudent(existingStudents)
-        else Gen.const(student)
-      }
-
-    def loop(n: Int, acc: Set[VivaStudent]): Gen[Set[VivaStudent]] =
-      if (n <= 0) Gen.const(acc)
-      else genUniqueVivaStudent(acc).flatMap(student => loop(n - 1, acc + student))
-
-    loop(size, Set.empty)
+    vs.flatMap { student =>
+      if (vsl.contains(student)) genVivaStudent(vsl)
+      else Gen.const(student)
+    }
 
   /**
    * Generates a VivaDuration
@@ -227,11 +187,12 @@ object Generators:
    * Given a list of TimeInterval, generates a External containing that intervals as availabilities
    *
    * @param intervalList intervals to convert into availabilities
-   * @param rids         the list of ResourceIds already generated
+   * @param resources    the list of Resources already generated
    */
-  def genExternal(intervalList: List[TimeInterval], rids: List[Resource]): Gen[External] =
+  def genExternal(intervalList: List[TimeInterval], resources: List[Resource]): Gen[External] =
+    val rids = resources.map(r => r.rId)
     for {
-      id <- genResourceId(false)
+      id <- genResourceId(false, rids)
       name <- genResourceName
       availabilities <- genAvailabilities(intervalList)
 
@@ -242,11 +203,12 @@ object Generators:
    * Given a list of TimeInterval, generates a Teacher containing that intervals as availabilities
    *
    * @param intervalList intervals to convert into availabilities
-   * @param rids         the list of ResourceIds already generated
+   * @param resources    the list of Resources already generated
    */
-  def genTeacher(intervalList: List[TimeInterval], rids: List[Resource]): Gen[Teacher] =
+  def genTeacher(intervalList: List[TimeInterval], resources: List[Resource]): Gen[Teacher] =
+    val rids = resources.map(r => r.rId)
     for {
-      id <- genResourceId(true)
+      id <- genResourceId(true, rids)
       name <- genResourceName
       availabilities <- genAvailabilities(intervalList)
 
@@ -364,7 +326,7 @@ object Generators:
    * Builds a list of raw resources.
    *
    * @param resourceFlag the resource flag indicating if it's teacher or external
-   * @param counter the number of resources to generate
+   * @param counter      the number of resources to generate
    * @return the list of raw resources
    */
   def buildResources(resourceFlag: String, counter: Int): List[String] =
@@ -375,20 +337,6 @@ object Generators:
       else loop(s"$resourceFlag$counter" +: resources, counter - 1)
 
     loop(List(), counter)
-
-  /**
-   * Filters the intervals keeping only the ones for which the resource was allocated.
-   *
-   * @param resource the resource
-   * @param allocation the allocation fo resources
-   * @return the list of intervals for which the resource was allocated
-   */
-  def filterIntervals(resource: String, allocation: List[(TimeInterval, List[String])]): List[TimeInterval] =
-    allocation.foldLeft(List[TimeInterval]())((acc, e) => {
-      if e._2.contains(resource)
-      then e._1 +: acc
-      else acc
-    })
 
   /**
    * Generates a list of valid vivas.
@@ -402,6 +350,14 @@ object Generators:
    */
   def genVivas(vivaIntervals: List[TimeInterval], numOfAgendaTeachers: Int, numOfAgendaExternals: Int): Gen[List[Viva]] =
     val resources = buildResources("T", numOfAgendaTeachers) ::: buildResources("E", numOfAgendaExternals)
+    
+    // Filters the intervals keeping only the ones for which the resource was allocated.
+    def filterIntervals(resource: String, allocation: List[(TimeInterval, List[String])]): List[TimeInterval] =
+      allocation.foldLeft(List[TimeInterval]())((acc, e) => {
+        if e._2.contains(resource)
+        then e._1 +: acc
+        else acc
+      })
 
     for {
       rawResourcesAllocation <- genResourceAllocationForSetOfIntervals(resources, vivaIntervals)
@@ -418,8 +374,8 @@ object Generators:
       vivas <- resourcesAllocation.foldLeft(Gen.const(List[Viva]()))((acc, e) => {
         acc.flatMap(innerAcc => {
           for {
-            title <- genVivaTitle
-            student <- genVivaStudent
+            title <- genVivaTitle(innerAcc.map(v => v.title))
+            student <- genVivaStudent(innerAcc.map(v => v.student))
             jury <- genVivaJury(e._2)
           } yield Viva(title, student, jury) +: innerAcc
         })
