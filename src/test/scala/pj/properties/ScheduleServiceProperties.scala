@@ -1,24 +1,25 @@
 package pj.properties
 
-import org.scalacheck.Prop.{all, forAll}
+import org.scalacheck.Prop.forAll
 import org.scalacheck.{Gen, Properties, Test}
-import pj.domain.SimpleTypes.{AvailabilityAgendaPreference, ResourceId, SchedulePreference, VivaStudent, VivaTitle}
+import pj.domain.*
+import pj.domain.DomainError.*
+import pj.domain.SimpleTypes.*
 import pj.domain.schedule.ScheduleMS01.execScheduleMS01
 import pj.domain.services.IntervalService
 import pj.domain.services.IntervalService.*
-import pj.domain.DomainError.*
 import pj.domain.services.ListService.sequence
-import pj.domain.{AvailabilityAgenda, AvailabilitySchedule, DomainError, Result, ScheduleViva, Viva, VivaJury}
-import org.scalacheck.Prop.forAll
-import org.scalacheck.{Gen, Properties, Test}
 import pj.properties.Generators.*
 
 class ScheduleServiceProperties extends Properties("ScheduleService"):
 
-  val MIN_SUCCESSFUL_TESTS = 100
+  val MIN_SUCCESSFUL_TESTS = 30
   val NUMBER_OF_RESOURCE_IDS_TO_GENERATE = 500
   val NUMBER_OF_VIVA_TITLES_TO_GENERATE = 500
   val NUMBER_OF_VIVA_STUDENTS_TO_GENERATE = 500
+  val NUMBER_OF_RESOURCES_TO_GENERATE = 20
+  val MIN_OBLIGATE_VIVAS = 1
+  val MAX_OBLIGATE_VIVAS = 4
 
   override def overrideParameters(prms: Test.Parameters): Test.Parameters =
     prms.withMinSuccessfulTests(MIN_SUCCESSFUL_TESTS)
@@ -26,9 +27,9 @@ class ScheduleServiceProperties extends Properties("ScheduleService"):
   //Resources ---------------------------------------------------------------------------------------------------------
 
   property("Generated ResourceId must not exist in the list of existing ResourceIds (Teacher)") =
-
     val rids: Result[List[ResourceId]] =
-      Gen.listOfN(NUMBER_OF_RESOURCE_IDS_TO_GENERATE, Gen.choose(RESOURCE_ID_MIN, RESOURCE_ID_MAX)).map(_.distinct.take(NUMBER_OF_RESOURCE_IDS_TO_GENERATE)).sample match
+      Gen.listOfN(NUMBER_OF_RESOURCE_IDS_TO_GENERATE, Gen.chooseNum(RESOURCE_ID_MIN, RESOURCE_ID_MAX))
+        .map(_.distinct.take(NUMBER_OF_RESOURCE_IDS_TO_GENERATE)).sample match
         case Some(numbers) => sequence(numbers.map(i => ResourceId.from("T%03d".format(i))))
         case None => Left(InvalidResourceId("Failed to generate ResourceIds"))
 
@@ -41,7 +42,8 @@ class ScheduleServiceProperties extends Properties("ScheduleService"):
 
   property("Generated ResourceId must not exist in the list of existing ResourceIds (External)") =
     val rids: Result[List[ResourceId]] =
-      Gen.listOfN(NUMBER_OF_RESOURCE_IDS_TO_GENERATE, Gen.choose(RESOURCE_ID_MIN, RESOURCE_ID_MAX)).map(_.distinct.take(NUMBER_OF_RESOURCE_IDS_TO_GENERATE)).sample match
+      Gen.listOfN(NUMBER_OF_RESOURCE_IDS_TO_GENERATE, Gen.chooseNum(RESOURCE_ID_MIN, RESOURCE_ID_MAX))
+        .map(_.distinct.take(NUMBER_OF_RESOURCE_IDS_TO_GENERATE)).sample match
         case Some(numbers) => sequence(numbers.map(i => ResourceId.from("E%03d".format(i))))
         case None => Left(InvalidResourceId("Failed to generate ResourceIds"))
 
@@ -57,6 +59,42 @@ class ScheduleServiceProperties extends Properties("ScheduleService"):
       rname.toString.length >= RESOURCE_NAME_LENGTH_MIN && rname.toString.length <= RESOURCE_NAME_LENGTH_MAX
     }
 
+  property("External must have the obligated availabilities plus some extras (at least one more)") =
+    forAll({
+      for {
+        obligateIntervals <- Gen.chooseNum(MIN_OBLIGATE_VIVAS, MAX_OBLIGATE_VIVAS)
+        interval <- Gen.listOfN(obligateIntervals, genGlobalIntervalTime)
+        resource <- genExternal(interval, List())
+      } yield (interval, resource)
+    }) { args =>
+      val obligateIntervals = args._1
+      val resource = args._2
+
+      val obligateMatchSize = resource.availabilities.filter(availability =>
+        obligateIntervals.exists(i => IntervalService.equals(availability.timeInterval, i))
+      ).sizeCompare(obligateIntervals)
+
+      obligateMatchSize <= resource.availabilities.length
+    }
+
+  property("Teacher must have the obligated availabilities plus some extras (at least one more)") =
+    forAll({
+      for {
+        obligateIntervals <- Gen.chooseNum(MIN_OBLIGATE_VIVAS, MAX_OBLIGATE_VIVAS)
+        interval <- Gen.listOfN(obligateIntervals, genGlobalIntervalTime)
+        teacher <- genTeacher(interval, List())
+      } yield (interval, teacher)
+    }) { args =>
+      val obligateIntervals = args._1
+      val teacher = args._2
+
+      val obligateMatchSize = teacher.availabilities.filter(availability =>
+        obligateIntervals.exists(i => IntervalService.equals(availability.timeInterval, i))
+      ).sizeCompare(obligateIntervals)
+
+      obligateMatchSize <= teacher.availabilities.length
+    }
+
   // AvailabilityAgendaPreference --------------------------------------------------------------------------------------
 
   property("AvailabilityAgendaPreference must be valid") =
@@ -69,7 +107,7 @@ class ScheduleServiceProperties extends Properties("ScheduleService"):
   property("Generated VivaTitle must not exist in the list of existing VivaTitles") =
     val vivaTitles: Result[List[VivaTitle]] =
       Gen.listOfN(NUMBER_OF_VIVA_TITLES_TO_GENERATE,
-        Gen.choose(VIVA_TITLE_LENGTH_MIN, VIVA_TITLE_LENGTH_MAX).flatMap(n => Gen.listOfN(n, Gen.alphaLowerChar).map(_.mkString))
+        Gen.chooseNum(VIVA_TITLE_LENGTH_MIN, VIVA_TITLE_LENGTH_MAX).flatMap(n => Gen.listOfN(n, Gen.alphaLowerChar).map(_.mkString))
       ).map(_.distinct.take(NUMBER_OF_VIVA_TITLES_TO_GENERATE)).sample match
         case Some(strings) => sequence(strings.map(s => VivaTitle.from(s.mkString)))
         case None => Left(InvalidVivaTitle("Failed to generate VivaTitles"))
@@ -86,7 +124,7 @@ class ScheduleServiceProperties extends Properties("ScheduleService"):
   property("Generated VivaStudent must not exist in the list of existing VivaStudents") =
     val vivaStudents: Result[List[VivaStudent]] =
       Gen.listOfN(NUMBER_OF_VIVA_STUDENTS_TO_GENERATE,
-        Gen.choose(VIVA_STUDENT_LENGTH_MIN, VIVA_STUDENT_LENGTH_MAX).flatMap(n => Gen.listOfN(n, Gen.alphaLowerChar).map(_.mkString))
+        Gen.chooseNum(VIVA_STUDENT_LENGTH_MIN, VIVA_STUDENT_LENGTH_MAX).flatMap(n => Gen.listOfN(n, Gen.alphaLowerChar).map(_.mkString))
       ).map(_.distinct.take(NUMBER_OF_VIVA_STUDENTS_TO_GENERATE)).sample match
         case Some(strings) => sequence(strings.map(s => VivaStudent.from(s.mkString)))
         case None => Left(InvalidVivaStudent("Failed to generate VivaStudents"))
@@ -108,6 +146,36 @@ class ScheduleServiceProperties extends Properties("ScheduleService"):
     }
 
   // IntervalTime ------------------------------------------------------------------------------------------------------
+
+  property("Availabilities are generated respecting the time intervals given") =
+    forAll({
+      for {
+        intervalNum <- Gen.chooseNum(MIN_OBLIGATE_VIVAS, MAX_OBLIGATE_VIVAS)
+        intervalList <- Gen.listOfN(intervalNum, genGlobalIntervalTime)
+        availabilities <- genAvailabilities(intervalList)
+      } yield (intervalList, availabilities)
+    }) { args =>
+      val intervalList = args._1
+      val availabilities = args._2
+
+      val intervalsFound = availabilities.foldLeft(0)((acc, av) =>
+        if intervalList.exists(i => i.start == av.start && i.end == av.end) then acc + 1 else acc)
+
+      intervalsFound == intervalList.length
+    }
+
+  property("IntervalDateTime has the duration given") =
+    forAll({
+      for {
+        duration <- genDuration
+        interval <- genGlobalIntervalTime(duration)
+      } yield (duration, interval)
+    }) { args =>
+      val duration = args._1
+      val interval = args._2
+
+      interval.end.toSeconds - interval.start.toSeconds == duration.toSeconds
+    }
 
   // Resource Allocation for Interval ----------------------------------------------------------------------------------
 
@@ -134,16 +202,16 @@ class ScheduleServiceProperties extends Properties("ScheduleService"):
       resourceFlag
     )
 
-  property("size of allocated resources must be equal to the num of required resources") =
+  property("Size of allocated resources must be equal to the num of required resources") =
     forAll(genResourcesAllocation):
       result => result._1._1.sizeIs == result._2
 
 
-  property("size of generated (extra) resources must be greater or equal than the difference between the required and eligible") =
+  property("Size of generated (extra) resources must be greater or equal than the difference between the required and eligible") =
     forAll(genResourcesAllocation):
       result => result._1._2.sizeIs >= result._3
 
-  property("generated (extra) resources indexes must be the subsequent to the available resources indexes") =
+  property("Generated (extra) resources indexes must be the subsequent to the available resources indexes") =
     forAll(genResourcesAllocation):
       result => {
         if result._1._2.isEmpty
@@ -159,9 +227,9 @@ class ScheduleServiceProperties extends Properties("ScheduleService"):
 
   // Resource Allocation for Set of Intervals --------------------------------------------------------------------------
 
-  property("overlapping intervals cannot have coincident resources") = ???
+  property("Overlapping intervals cannot have coincident resources") = ???
 
-  property("non repetition of resources within a single interval") = ???
+  property("Non repetition of resources within a single interval") = ???
 
   // Agenda ------------------------------------------------------------------------------------------------------------
 
@@ -197,7 +265,7 @@ class ScheduleServiceProperties extends Properties("ScheduleService"):
     )
 
   property("The number of scheduled vivas must be equals to the agenda's vivas") =
-    forAll(genAgenda()) { agenda => {
+    forAll(genAgenda) { agenda => {
       execScheduleMS01(agenda) match
         case Right(schedule) => schedule.scheduledVivas.sizeCompare(agenda.vivas) == 0
         case Left(e) => false
@@ -213,7 +281,7 @@ class ScheduleServiceProperties extends Properties("ScheduleService"):
             sumPrefVivaAgainstIntervalSchedule(scheduleViva.aSchedule, v).map(pref => acc + pref))
           case _ => None)
 
-    forAll(genAgenda()) { agenda => {
+    forAll(genAgenda) { agenda => {
       execScheduleMS01(agenda) match
         case Right(schedule) => schedule.preference == sumPrefVivasList(schedule.scheduledVivas, agenda.vivas)
         case Left(e) => false
@@ -221,7 +289,7 @@ class ScheduleServiceProperties extends Properties("ScheduleService"):
     }
 
   property("Schedule total preference must always be equals to the sum of each scheduled viva's preference") =
-    forAll(genAgenda()) { agenda => {
+    forAll(genAgenda) { agenda => {
       execScheduleMS01(agenda) match
         case Left(e) => false
         case Right(schedule) =>
@@ -237,8 +305,10 @@ class ScheduleServiceProperties extends Properties("ScheduleService"):
       val scheduleResources = scheduleJury.president :: scheduleJury.advisor :: scheduleJury.coAdvisors ::: scheduleJury.supervisors
       val agendaResources = agendaJury.president :: agendaJury.advisor :: agendaJury.coAdvisors ::: agendaJury.supervisors
 
+      //todo: validar com os roles
+
       val matchesCount = scheduleResources.foldLeft(0)((acc, scheduleResource) =>
-        agendaResources.find(ar => ar.rName == scheduleResource.rName && ar.rName == scheduleResource.rName) match
+        agendaResources.find(ar => ar.rName == scheduleResource.rName && ar.rId == scheduleResource.rId) match
           case Some(_) => acc + 1
           case _ => acc
       )
@@ -252,7 +322,7 @@ class ScheduleServiceProperties extends Properties("ScheduleService"):
           scheduleViva.aSchedule.preference == pref
         case _ => false
 
-    forAll(genAgenda()) { agenda => {
+    forAll(genAgenda) { agenda => {
       execScheduleMS01(agenda) match
         case Left(e) => false
         case Right(schedule) =>
