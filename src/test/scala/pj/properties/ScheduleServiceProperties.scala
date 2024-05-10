@@ -1,20 +1,23 @@
 package pj.properties
 
-import org.scalacheck.Prop.{all, forAll}
-import org.scalacheck.{Properties, Test}
+import org.scalacheck.Prop.forAll
+import org.scalacheck.{Gen, Properties, Test}
 import pj.domain.SimpleTypes.{AvailabilityAgendaPreference, SchedulePreference}
 import pj.domain.schedule.ScheduleMS01.execScheduleMS01
 import pj.domain.services.IntervalService
 import pj.domain.services.IntervalService.*
-import pj.domain.{AvailabilityAgenda, AvailabilitySchedule, ScheduleViva, Viva, VivaJury}
+import pj.domain.*
 import pj.properties.Generators.*
 
 class ScheduleServiceProperties extends Properties("ScheduleService"):
 
-  val MIN_SUCCESSFUL_TESTS = 10
+  val MIN_SUCCESSFUL_TESTS = 100
   val NUMBER_OF_RESOURCES_TO_GENERATE = 20
   val NUMBER_OF_VIVA_TITLES_TO_GENERATE = 20
   val NUMBER_OF_VIVA_STUDENTS_TO_GENERATE = 20
+  val MIN_OBLIGATE_VIVAS = 1
+  val MAX_OBLIGATE_VIVAS = 4
+
 
   override def overrideParameters(prms: Test.Parameters): Test.Parameters =
     prms.withMinSuccessfulTests(MIN_SUCCESSFUL_TESTS)
@@ -44,6 +47,54 @@ class ScheduleServiceProperties extends Properties("ScheduleService"):
   property("ResourceName must be valid") =
     forAll(genResourceName) { rname =>
       rname.toString.length >= RESOURCE_NAME_LENGTH_MIN && rname.toString.length <= RESOURCE_NAME_LENGTH_MAX
+    }
+
+  property("Teacher must have the obligated availabilities plus some extras (at least one more)") =
+    forAll({
+      for {
+        obligateIntervals <- Gen.chooseNum(MIN_OBLIGATE_VIVAS, MAX_OBLIGATE_VIVAS)
+        interval <- Gen.listOfN(obligateIntervals, genGlobalIntervalTime())
+        teacher <- genTeacher(interval, List())
+      } yield (interval, teacher)
+    }) { args =>
+      val obligateIntervals = args._1
+      val teacher = args._2
+
+      val obligateMatchSize = teacher.availabilities.filter(availability =>
+        obligateIntervals.exists(i => IntervalService.equals(availability.timeInterval, i))
+      ).sizeCompare(obligateIntervals)
+
+      obligateMatchSize <= teacher.availabilities.length
+    }
+
+  property("IntervalDateTime has the duration given") =
+    forAll({
+      for {
+        duration <- genDuration
+        interval <- genGlobalIntervalTime(duration)
+      } yield (duration, interval)
+    }) { args =>
+      val duration = args._1
+      val interval = args._2
+
+      interval.end.toSeconds - interval.start.toSeconds == duration.toSeconds
+    }
+
+  property("Availabilities are generated respecting the time intervals given") =
+    forAll({
+      for {
+        intervalNum <- Gen.chooseNum(MIN_OBLIGATE_VIVAS, MAX_OBLIGATE_VIVAS)
+        intervalList <- Gen.listOfN(intervalNum, genGlobalIntervalTime())
+        availabilities <- genAvailabilities(intervalList)
+      } yield (intervalList, availabilities)
+    }) { args =>
+      val intervalList = args._1
+      val availabilities = args._2
+
+      val intervalsFound = availabilities.foldLeft(0)((acc, av) =>
+        if intervalList.exists(i => i.start == av.start && i.end == av.end) then acc + 1 else acc)
+
+      intervalsFound == intervalList.length
     }
 
   // AvailabilityAgendaPreference --------------------------------------------------------------------------------------

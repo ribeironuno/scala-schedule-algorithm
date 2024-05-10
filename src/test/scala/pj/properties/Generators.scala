@@ -31,6 +31,8 @@ object Generators:
   val AGENDA_TEACHERS_MAX = 10
   val AGENDA_EXTERNALS_MIN = 2
   val AGENDA_EXTERNALS_MAX = 15
+  val EXTRA_AVAILABILITIES_MIN = 1
+  val EXTRA_AVAILABILITIES_MAX = 15
 
   /**
    * Converts a Result[T] into a Gen[T]
@@ -188,12 +190,21 @@ object Generators:
     for {
       start <- Gen.choose(LocalDateTime.MIN.toEpochSecond(ZoneOffset.UTC),
         LocalDateTime.MAX.toEpochSecond(ZoneOffset.UTC) - duration.toSeconds)
-      end <- Gen.choose(start + duration.toSeconds, LocalDateTime.MAX.toEpochSecond(ZoneOffset.UTC))
 
       idtStart <- transformResultIntoGen(IntervalDateTime.from(InvalidTimeInterval.apply)(start))
-      idtEnd <- transformResultIntoGen(IntervalDateTime.from(InvalidTimeInterval.apply)(end))
+      idtEnd <- transformResultIntoGen(IntervalDateTime.from(InvalidTimeInterval.apply)(duration.toSeconds + start))
 
       interval <- transformResultIntoGen(TimeInterval.from(idtStart, idtEnd))
+    } yield interval
+
+  /**
+   * Generates a TimeInterval of a random valid start date that has a random duration
+   *
+   */
+  def genGlobalIntervalTime(): Gen[TimeInterval] =
+    for {
+      duration <- genDuration
+      interval <- genGlobalIntervalTime(duration)
     } yield interval
 
   /**
@@ -224,7 +235,7 @@ object Generators:
     } yield res
 
   /**
-   * Given a list of TimeInterval, generates a External containing that intervals as availabilities
+   * Given a list of TimeInterval, generates a External containing that intervals as availabilities and more
    *
    * @param intervalList intervals to convert into availabilities
    * @param rids         the list of ResourceIds already generated
@@ -234,8 +245,11 @@ object Generators:
       id <- genResourceId(false)
       name <- genResourceName
       availabilities <- genAvailabilities(intervalList)
+      extraNum <- Gen.chooseNum(EXTRA_AVAILABILITIES_MIN, EXTRA_AVAILABILITIES_MAX)
+      extraIntervals <- Gen.listOfN(extraNum, genGlobalIntervalTime())
+      extraAvailabilities <- genAvailabilities(extraIntervals)
 
-      external <- transformResultIntoGen(External.from(id, name, availabilities))
+      external <- transformResultIntoGen(External.from(id, name, availabilities ::: extraAvailabilities))
     } yield external
 
   /**
@@ -249,8 +263,11 @@ object Generators:
       id <- genResourceId(true)
       name <- genResourceName
       availabilities <- genAvailabilities(intervalList)
+      extraNum <- Gen.chooseNum(EXTRA_AVAILABILITIES_MIN, EXTRA_AVAILABILITIES_MAX)
+      extraIntervals <- Gen.listOfN(extraNum, genGlobalIntervalTime())
+      extraAvailabilities <- genAvailabilities(extraIntervals)
 
-      teacher <- transformResultIntoGen(Teacher.from(id, name, availabilities))
+      teacher <- transformResultIntoGen(Teacher.from(id, name, availabilities ::: extraAvailabilities))
     } yield teacher
 
   /**
@@ -270,7 +287,7 @@ object Generators:
     val result = processedIntervals.foldLeft(List[String](), availableResources)((acc, e) => {
       if (precedes(targetInterval, e._1) || meets(targetInterval, e._1) || metBy(targetInterval, e._1) || precededBy(targetInterval, e._1))
 
-        // if they dont intersect then resources are eligible
+      // if they dont intersect then resources are eligible
         (acc._1 ::: e._2, acc._2 diff e._2)
       else
         (acc._1, acc._2 diff e._2)
