@@ -5,10 +5,9 @@ import pj.domain.*
 import pj.domain.DomainError.*
 import pj.domain.SimpleTypes.*
 import pj.domain.services.IntervalService.{meets, metBy, precededBy, precedes}
-import org.scalacheck.Gen
+
 import java.time.{LocalDateTime, ZoneOffset}
 import scala.annotation.tailrec
-import scala.collection.immutable.Set
 
 object Generators:
 
@@ -233,7 +232,7 @@ object Generators:
     val result = processedIntervals.foldLeft(List[String](), availableResources)((acc, e) => {
       if (precedes(targetInterval, e._1) || meets(targetInterval, e._1) || metBy(targetInterval, e._1) || precededBy(targetInterval, e._1))
 
-      // if they dont intersect then resources are eligible
+        // if they dont intersect then resources are eligible
         (acc._1 ::: e._2, acc._2 diff e._2)
       else
         (acc._1, acc._2 diff e._2)
@@ -311,16 +310,33 @@ object Generators:
 
     val jury = for {
       president <- Gen.pick(1, teachers).flatMap(seq => seq.headOption.fold(Gen.fail)(Gen.const))
-      advisor <- Gen.pick(1, teachers).flatMap(seq => seq.headOption.fold(Gen.fail)(Gen.const))
+      advisor <- Gen.pick(1, teachers diff List(president)).flatMap(seq => seq.headOption.fold(Gen.fail)(Gen.const))
       numOfCoAdvisorTeachers <- Gen.chooseNum(0, teachers.size - 2)
       numOfCoAdvisorExternals <- Gen.chooseNum(0, externals.size)
-      tCoAdvisors <- Gen.pick(numOfCoAdvisorTeachers, teachers)
+      tCoAdvisors <- Gen.pick(numOfCoAdvisorTeachers, teachers diff List(president, advisor))
       eCoAdvisors <- Gen.pick(numOfCoAdvisorExternals, externals)
       numOfSupervisors <- Gen.chooseNum(0, externals.size - numOfCoAdvisorExternals)
-      supervisors <- Gen.pick(numOfSupervisors, externals)
+      supervisors <- Gen.pick(numOfSupervisors, externals diff eCoAdvisors)
     } yield VivaJury.from(president, advisor, tCoAdvisors.toList ::: eCoAdvisors.toList, supervisors.toList)
 
     jury.flatMap(jury => jury.fold(_ => Gen.fail, jury => jury))
+
+
+  /**
+   * Builds a list of raw resources.
+   *
+   * @param resourceFlag the resource flag indicating if it's teacher or external
+   * @param counter      the number of resources to generate
+   * @return the list of raw resources
+   */
+  def buildResources(resourceFlag: String, counter: Int): List[String] =
+    @tailrec
+    def loop(resources: List[String], counter: Int): List[String] =
+      if counter <= 0
+      then resources
+      else loop(s"$resourceFlag$counter" +: resources, counter - 1)
+
+    loop(List(), counter)
 
   /**
    * Generates a list of valid vivas.
@@ -333,21 +349,22 @@ object Generators:
    * @return a list of vivas
    */
   def genVivas(vivaIntervals: List[TimeInterval], numOfAgendaTeachers: Int, numOfAgendaExternals: Int): Gen[List[Viva]] =
-
-    @tailrec
-    def buildResources(resourceFlag: String, resources: List[String], counter: Int): List[String] =
-      if counter <= 0
-      then resources
-      else buildResources(resourceFlag, s"$resourceFlag$counter" +: resources, counter)
-
-    val resources = buildResources("T", List(), numOfAgendaTeachers) ::: buildResources("E", List(), numOfAgendaExternals)
+    val resources = buildResources("T", numOfAgendaTeachers) ::: buildResources("E", numOfAgendaExternals)
+    
+    // Filters the intervals keeping only the ones for which the resource was allocated.
+    def filterIntervals(resource: String, allocation: List[(TimeInterval, List[String])]): List[TimeInterval] =
+      allocation.foldLeft(List[TimeInterval]())((acc, e) => {
+        if e._2.contains(resource)
+        then e._1 +: acc
+        else acc
+      })
 
     for {
       rawResourcesAllocation <- genResourceAllocationForSetOfIntervals(resources, vivaIntervals)
-      resources <- rawResourcesAllocation._1.foldLeft(Gen.const(Map[String, Resource]()))((acc, e) => {
+      resources <- rawResourcesAllocation._1.foldLeft(Gen.const(Map[String, Teacher | External]()))((acc, e) => {
         if e.matches("^T")
-        then ??? //pedir para meter o resorceId a ser gerado dentro do genTeacher
-        else ???
+        then acc.flatMap(innerAcc => genTeacher(filterIntervals(e, rawResourcesAllocation._2), innerAcc.values.toList).flatMap(r => innerAcc + (e -> r)))
+        else acc.flatMap(innerAcc => genExternal(filterIntervals(e, rawResourcesAllocation._2), innerAcc.values.toList).flatMap(r => innerAcc + (e -> r)))
       })
       resourcesAllocation <- rawResourcesAllocation._2.foldLeft(Gen.const(List[(TimeInterval, List[Resource])]()))((acc, e) => {
         acc.flatMap(innerAcc => {
