@@ -259,9 +259,9 @@ class ScheduleServiceProperties extends Properties("ScheduleService"):
   def sumPrefVivaAgainstIntervalSchedule(scheduleInterval: AvailabilitySchedule,
                                          agendaViva: Viva): Option[SchedulePreference] =
     val resources = agendaViva.jury.president :: agendaViva.jury.advisor :: agendaViva.jury.coAdvisors ::: agendaViva.jury.supervisors
-    resources.foldLeft(Option(SchedulePreference.zero))((accOpt, r) =>
+    resources.foldLeft(Option(SchedulePreference.zero))((accOpt, resource) =>
       accOpt.flatMap(acc =>
-        prefOfResourceScheduleInterval(scheduleInterval, r.availabilities).map(pref => acc + pref))
+        prefOfResourceScheduleInterval(scheduleInterval, resource.availabilities).map(pref => acc + pref))
     )
 
   property("The number of scheduled vivas must be equals to the agenda's vivas") =
@@ -279,11 +279,14 @@ class ScheduleServiceProperties extends Properties("ScheduleService"):
         agendaVivaList.find(agendaViva => agendaViva.title == scheduleViva.viva.title) match
           case Some(v) => accOpt.flatMap(acc =>
             sumPrefVivaAgainstIntervalSchedule(scheduleViva.aSchedule, v).map(pref => acc + pref))
-          case _ => None)
+          case _ => None
+      )
 
     forAll(genAgenda) { agenda => {
       execScheduleMS01(agenda) match
-        case Right(schedule) => schedule.preference == sumPrefVivasList(schedule.scheduledVivas, agenda.vivas)
+        case Right(schedule) => sumPrefVivasList(schedule.scheduledVivas, agenda.vivas) match
+          case Some(calcPref) => calcPref == schedule.preference
+          case _ => false
         case Left(e) => false
     }
     }
@@ -294,7 +297,8 @@ class ScheduleServiceProperties extends Properties("ScheduleService"):
         case Left(e) => false
         case Right(schedule) =>
           val calcPref = schedule.scheduledVivas.foldLeft(SchedulePreference.zero)((acc, scheduleViva) =>
-            acc + scheduleViva.aSchedule.preference)
+            acc + scheduleViva.aSchedule.preference
+          )
 
           schedule.preference == calcPref
     }
@@ -302,24 +306,33 @@ class ScheduleServiceProperties extends Properties("ScheduleService"):
 
   property("Each schedule viva's info must always be equals to each corresponding agenda viva's info") =
     def sameResources(scheduleJury: VivaJury, agendaJury: VivaJury): Boolean =
-      val scheduleResources = scheduleJury.president :: scheduleJury.advisor :: scheduleJury.coAdvisors ::: scheduleJury.supervisors
-      val agendaResources = agendaJury.president :: agendaJury.advisor :: agendaJury.coAdvisors ::: agendaJury.supervisors
-
-      //todo: validar com os roles
-
-      val matchesCount = scheduleResources.foldLeft(0)((acc, scheduleResource) =>
-        agendaResources.find(ar => ar.rName == scheduleResource.rName && ar.rId == scheduleResource.rId) match
+      // Validates the coAdvisors
+      val coAdvisorsAgendaMatches = agendaJury.coAdvisors.foldLeft(0)((acc, agendaCoAdvisor) =>
+        scheduleJury.coAdvisors.find(scheduleResource => agendaCoAdvisor.rName == scheduleResource.rName &&
+          agendaCoAdvisor.rId == scheduleResource.rId) match
           case Some(_) => acc + 1
           case _ => acc
       )
-      matchesCount == scheduleResources.length
+
+      // Validates the superAdvisors
+      val superAdvisorsAgendaMatches = agendaJury.supervisors.foldLeft(0)((acc, agendaSuperAdvisor) =>
+        scheduleJury.supervisors.find(scheduleResource => agendaSuperAdvisor.rName == scheduleResource.rName &&
+          agendaSuperAdvisor.rId == scheduleResource.rId) match
+          case Some(_) => acc + 1
+          case _ => acc
+      )
+
+      coAdvisorsAgendaMatches == scheduleJury.coAdvisors.length &&
+        superAdvisorsAgendaMatches == scheduleJury.supervisors.length &&
+        scheduleJury.president.rName == agendaJury.president.rName && scheduleJury.president.rId == agendaJury.president.rId &&
+        scheduleJury.advisor.rName == agendaJury.advisor.rName && scheduleJury.advisor.rId == agendaJury.advisor.rId
 
     def vivasInfoEquals(scheduleViva: ScheduleViva, agendaViva: Viva): Boolean =
       sumPrefVivaAgainstIntervalSchedule(scheduleViva.aSchedule, agendaViva) match
-        case Some(pref) => scheduleViva.viva.title == agendaViva.title &&
+        case Some(calcPref) => scheduleViva.viva.title == agendaViva.title &&
           scheduleViva.viva.student == agendaViva.student &&
-          sameResources(scheduleViva.viva.jury, agendaViva.jury) &&
-          scheduleViva.aSchedule.preference == pref
+          scheduleViva.aSchedule.preference == calcPref &&
+          sameResources(scheduleViva.viva.jury, agendaViva.jury)
         case _ => false
 
     forAll(genAgenda) { agenda => {
@@ -329,10 +342,22 @@ class ScheduleServiceProperties extends Properties("ScheduleService"):
           val numValidVivas = schedule.scheduledVivas.foldLeft(0)((acc, scheduleViva) =>
             agenda.vivas.find(agendaViva => agendaViva.title == scheduleViva.viva.title) match
               case Some(agendaViva) => if vivasInfoEquals(scheduleViva, agendaViva) then acc + 1 else acc
-              case _ => acc)
+              case _ => acc
+          )
 
           numValidVivas == schedule.scheduledVivas.length
     }
     }
 
-  property("Each viva's schedule duration is equal to the viva duration") = ???
+  property("Each viva's schedule duration is equal to the viva duration") =
+    forAll(genAgenda) { agenda => {
+      execScheduleMS01(agenda) match
+        case Left(e) => false
+        case Right(schedule) =>
+          val numValidVivas = schedule.scheduledVivas.foldLeft(0)((acc, scheduleViva) =>
+            if intervalHasExactDuration(scheduleViva.aSchedule.timeInterval, agenda.duration) then acc + 1 else acc
+          )
+
+          numValidVivas == schedule.scheduledVivas.length
+    }
+    }
