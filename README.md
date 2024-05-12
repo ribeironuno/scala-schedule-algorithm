@@ -6,8 +6,9 @@
 - Rui Neto - 1230211@isep.ipp.pt
 - Simão Santos - 1230212@isep.ipp.pt
 
-## Domain
+# Executive Summary - Milestone 1
 
+## Domain
 
 Given the problem, it was necessary to model the domain, in order to support all the operations needed for the viva scheduling, and to guarantee a correct creation of domain inside of all detected constraints. On the image bellow, is possible to see the domain diagram.
 
@@ -32,12 +33,10 @@ Additionally, this approach allows for centralized interval validation. By ensur
 
 Both logics, are demonstrated in the snippet below.
 
-
 ```scala
 sealed trait Interval:
   val start: IntervalDateTime
   val end: IntervalDateTime
-
 
 final case class TimeInterval private(override val start: IntervalDateTime,
                                       override val end: IntervalDateTime) extends Interval
@@ -62,7 +61,6 @@ In the remainder of the domain, it is noticeable that a `Viva` will contain a `V
 
 For the output, it's necessary to aggregate all the preferences for each `Viva` individually, as well as across all documents
 
-
 ### Domain Constraints
 
 A crucial step in the construction of domain is to guarantee that all domain created is correct. With this in mind, smart constructors were used whenever there is a possibility of error of creating the class, given the input parameter. 
@@ -74,7 +72,6 @@ final case class VivaJury private(president: Teacher,
                                   advisor: Teacher,
                                   coAdvisors: List[Resource],
                                   supervisors: List[External])
-
 
 object VivaJury:
 
@@ -119,11 +116,7 @@ After a brief explanation of how we try to apply security to the domain, some of
   </tbody>
 </table>
 
-
-
-
 ## Algorithm
-
 
 The algorithm aims to schedule vivas using a First Come, First Served approach, which means scheduling each viva for the 
 earliest available time when all its required resources are free. Success means scheduling all vivas, while failure means 
@@ -190,8 +183,6 @@ process by comparing these resultant intersections with the availabilities of th
 
 ![](./imgs/algorithm-4.png)
 
-
-
 ## Tests
 
 In Scala, a language that supports functional programming, testing takes on a particularly significant role **due to its rich type system**.
@@ -253,3 +244,19 @@ To further validate our algorithm, functional tests were conducted using XML inp
 #### Tests results
 
 During the course of developing the vivas scheduling project, we encountered and resolved several bugs, thanks to our rigorous testing regime. Despite these challenges, **all 128 tests conducted across both unit and functional testing phases were successful**. This flawless execution of tests not only reaffirms the reliability of our domain but also validates the effectiveness of our scheduling algorithm.
+
+# Executive Summary - Milestone 2
+
+## Generators
+
+> [!NOTE]
+> Talk about Bottom up approach
+
+### Resource allocation
+
+## Properties
+
+## Observations
+
+> [!WARNING]
+> First algorithm does not satisfy all properties
