@@ -62,7 +62,6 @@ object Generators:
 
   /**
    * Generates a ResourceName
-   *
    */
   def genResourceName: Gen[ResourceName] =
     for {
@@ -218,8 +217,6 @@ object Generators:
    * @param resources    the list of Resources already generated
    */
   def genExternal(intervalList: List[TimeInterval], resources: List[Resource]): Gen[External] =
-    if (!allIntervalsDontOverlap(intervalList))
-      println(s"external - intervals dont overlap ${allIntervalsDontOverlap(intervalList)} -> $intervalList")
     val rids = resources.map(r => r.rId)
     for {
       id <- genResourceId(false, rids)
@@ -239,8 +236,6 @@ object Generators:
    * @param resources    the list of Resources already generated
    */
   def genTeacher(intervalList: List[TimeInterval], resources: List[Resource]): Gen[Teacher] =
-    if (!allIntervalsDontOverlap(intervalList))
-      println(s"teacher - intervals dont overlap ${allIntervalsDontOverlap(intervalList)} -> $intervalList")
     val rids = resources.map(r => r.rId)
     for {
       id <- genResourceId(true, rids)
@@ -266,18 +261,14 @@ object Generators:
    */
   def findEligibleResources(targetInterval: TimeInterval, availableResources: List[String],
                             processedIntervals: List[(TimeInterval, List[String])]): List[String] =
-    //println(s"target ${targetInterval}, avail: ${availableResources}, processedIntervals: ${processedIntervals}")
+
     val result = processedIntervals.foldLeft(List[String](), availableResources)((acc, e) => {
-      //println(s"acc : $acc")
       if (precedes(targetInterval, e._1) || meets(targetInterval, e._1) || metBy(targetInterval, e._1) || precededBy(targetInterval, e._1))
-      // if they dont intersect then resources are eligible
+        // if they dont intersect then resources are eligible
         ((acc._1 ::: e._2.filter(a => acc._2.contains(a))).distinct, acc._2 diff e._2)
       else
         (acc._1 diff e._2, acc._2 diff e._2)
     })
-
-    //println(s"find eligible result: ${(result._1 ::: result._2).distinct.sorted}")
-    //println(s"--------------------------------")
 
     (result._1 ::: result._2).distinct
 
@@ -313,9 +304,6 @@ object Generators:
    * @return (list of available resources, resources per each predefined viva interval) wrapped in a Gen
    */
   def genResourceAllocationForSetOfIntervals(resources: List[String], vivaIntervals: List[TimeInterval]): Gen[(List[String], List[(TimeInterval, List[String])])] =
-
-    //    println("-------------------------- Viva --------------------------")
-
     /*
       The following fold behaves like this:
       acc._1 is 'List[String]' -> refers to the list of all available resources
@@ -324,7 +312,6 @@ object Generators:
      */
     val r = vivaIntervals.foldLeft(Gen.const((List[String](), List[(TimeInterval, List[String])]())))((acc, e) => {
       acc.flatMap(innerAcc => {
-        //        println(s"availableResources: ${(resources ::: innerAcc._1).sorted}")
         val eligibleResources = findEligibleResources(e, resources ::: innerAcc._1, innerAcc._2)
         val eligibleTeachers = eligibleResources.filter(r => r.matches("^T.*"))
         val eligibleExternals = eligibleResources.filter(r => r.matches("^E.*"))
@@ -338,10 +325,6 @@ object Generators:
           numOfExternalsToAllocate <- Gen.chooseNum(EXTERNALS_PER_VIVA_MIN, EXTERNALS_PER_VIVA_MAX)
           externalAllocation <- genResourceAllocationForInterval("E", eligibleExternals, numOfExternalsToAllocate, numOfAvailableExternals + 1)
         } yield {
-          //          println(s"extra teachers: ${teacherAllocation._2.sorted}")
-          //          println(s"extra externals: ${externalAllocation._2.sorted}")
-          //          println(s"supposed next available: ${(innerAcc._1 ::: teacherAllocation._2 ::: externalAllocation._2 ::: resources).sorted}")
-
           (innerAcc._1 ::: teacherAllocation._2 ::: externalAllocation._2,
             (e, teacherAllocation._1 ::: externalAllocation._1) +: innerAcc._2)
         }
