@@ -141,10 +141,11 @@ class ScheduleServiceProperties extends Properties("ScheduleService"):
   // VivaDuration ------------------------------------------------------------------------------------------------------
 
   property("VivaDuration with ceiling must be less than or equal to VivaDuration") =
-    forAll(genDuration) { duration =>
-      forAll(genDurationWithCeiling(duration)) { durationWithCeiling =>
-        duration.toSeconds >= durationWithCeiling.toSeconds
-      }
+    forAll(for {
+      duration <- genDuration
+      durationWithCeiling <- genDurationWithCeiling(duration)
+    } yield (duration, durationWithCeiling)) { case (duration, durationWithCeiling) =>
+      duration.toSeconds >= durationWithCeiling.toSeconds
     }
 
   // IntervalTime ------------------------------------------------------------------------------------------------------
