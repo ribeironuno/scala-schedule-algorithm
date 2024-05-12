@@ -61,7 +61,7 @@ class ScheduleServiceProperties extends Properties("ScheduleService"):
       rName.toString.length >= RESOURCE_NAME_LENGTH_MIN && rName.toString.length <= RESOURCE_NAME_LENGTH_MAX
     }
 
-  property("External must have the obligated availabilities plus some extras (at least one more) and cannot overlap") =
+  property("External must have the obligate availabilities plus some extras (if case) and cannot overlap") =
     forAll({
       for {
         obligateIntervals <- Gen.chooseNum(MIN_OBLIGATE_VIVAS, MAX_OBLIGATE_VIVAS)
@@ -79,7 +79,7 @@ class ScheduleServiceProperties extends Properties("ScheduleService"):
       obligateMatchSize <= external.availabilities.length && allIntervalsDontOverlap(external.availabilities)
     }
 
-  property("Teacher must have the obligated availabilities plus some extras (at least one more)") =
+  property("Teacher must have the obligate availabilities plus some extras (if case) and cannot overlap") =
     forAll({
       for {
         obligateIntervals <- Gen.chooseNum(MIN_OBLIGATE_VIVAS, MAX_OBLIGATE_VIVAS)
@@ -429,7 +429,7 @@ class ScheduleServiceProperties extends Properties("ScheduleService"):
             numValidVivas == schedule.scheduledVivas.length
       }
 
-  property("Each viva's schedule duration is equal to the viva duration") =
+  property("Each viva's schedule duration is equal to the agenda's viva duration") =
     forAll(genAgenda) {
       agenda => {
         execScheduleMS01(agenda) match

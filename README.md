@@ -8,6 +8,8 @@
 
 # Index
 
+- [Vivas Schedule](#vivas-schedule)
+- [Index](#index)
 - [Executive Summary - Milestone 1](#executive-summary---milestone-1)
   - [Domain](#domain)
     - [Domain Constraints](#domain-constraints)
@@ -309,6 +311,34 @@ This generator generates a `VivaDuration`, representing the duration of a viva s
 
 This generator generates a `VivaDuration` with a ceiling limit specified by the received parameter. It starts by determining the maximum possible duration in seconds based on the ceiling. Then, it randomly selects values for hours, minutes, and seconds within their respective valid ranges, **ensuring that the total duration does not exceed the ceiling**. The selected values are then formatted into a string representing the duration (`hh:mm:ss`) and transformed into a `VivaDuration` object.
 
+***getAvailabilityAgendaPreference***
+
+This generator is responsible to generates a valid `AvailabilityAgendaPreference`. For that, it will generate a random value that obeys to the range (`AVAILABILITY_AGENDA_PREFERENCE_MIN`, `AVAILABILITY_AGENDA_PREFERENCE_MAX`) limits and it creates the type which is granted to be correct in terms of domain rules.
+
+
+***genGlobalIntervalTime***
+
+This is the generator responsible to generate a valid global time, in other words, a random interval with a random duration. In order to do that, it begins with generating a duration with a random value. After that, it chooses a random `LocalDateTime` as the start of the interval, where the range are (`LocalDateTime.MIN.toEpochSecond(ZoneOffset.UTC)`, `LocalDateTime.MAX.toEpochSecond(ZoneOffset.UTC) - duration.toSeconds`). The end is then determined by adding to the start `LocalDateTime` the duration value. 
+
+Although, there is a specification of this generator, where it takes a duration as parameter and the task is only to choose a random interval with the given duration.
+
+***genVivaIntervalTimeOf***
+
+This generator takes as parameter one `TimeInterval` and a `duration`, and is tasked to generate a random `TimeInterval` that respects the limit of the interval, being inside, as also the duration given. The objective of this generator is to generate a random `TimeInterval` that it will be associated to a agenda viva, complying with the rules imposed.
+
+***genAvailabilities***
+
+The objective of this generator is to take as parameters a list of `TimeIntervals` and with that generate a list of `AvailabilityAgenda`. This last type requires a preference associated with a `TimeInterval`. So, this generator it will generate a list with the exact number of the intervals received of `AvailabilityAgendaPreference` and it will do "pairs" of it creating the new type.
+
+***genIntervalsNotOverlapped***
+
+This is a generator that is focuses on generating a list of random  `TimeIntervals` that don't overlap with the given list of `TimeIntervals`, as well as the new ones that are being created. So, the goal behind this generator, is to generate an extra N number of intervals that are limited by the range(`EXTRA_AVAILABILITIES_MIN`, `EXTRA_AVAILABILITIES_MAX`) that it will be added to the availabilities of the resource. To ensure consistency within the intervals, we only append a `TimeInterval` to the return list if it doesn't overlap with existing intervals. Consequently, the result may be an empty list, which is considered preferable to risking an infinite loop in cases where the limits are too tight and the probability of having interceptions are higher.
+
+***genExternal and genTeacher***
+
+With the necessity of creating resources it was created a generator of `Teachers` and `Externals`. This is a more complex generator in order that uses another generators, like : `genResourceId`, `genResourceName`, `genAvailabilities`, `generateIntervalsNotOverlapped`. With the result of each inner generator it's possible to generate a resource type.
+
+
 ### Resource allocation
 
 The validity of vivas depends on the availability of at least one interval where all necessary resources can be accessed 
@@ -381,7 +411,71 @@ This property ensures that a `VivaDuration` instance generated with a ceiling is
 
 It begins by generating an instance of `VivaDuration` and a `VivaDuration` with ceiling passing the first one by parameter. Then, it checks whether the duration represented by `duration` is greater than or equal to the duration represented by `durationWithCeiling`. This comparison is done based on the total number of seconds in each duration.
 
+***External must have the obligate availabilities plus some extras (if case) and cannot overlap***
+
+The goal of this property is to guarantee that all generated `Resources` are correct. This means to enure that the generated resource is consistent with having the given number of availabilities passed as parameter and also having some extras if applicable. However, it can happen that the extra availabilities are missing due to the internal logic of the generator, so the comparison is `obligateAvailabilities <= newTotalAvailabilities` to validates all cases. Also, all availabilities, mandatory and extra, cannot overlap.
+
+***Availabilities are generated respecting the time intervals given***
+
+The objective of this property is to ensure that all the `Availabilities` are generated respecting the limits of the `TimeInterval` given. For that, it's generated a random interval first, and with that interval is called the generator that creates one `Availability` within the interval passed as parameter. With the result is verified that the list of generated intervals are really respecting the limits.
+
+***Vivas time intervals are correctly generated respecting the limits of the time interval given***
+
+This property ensures that the `TimeIntervals` generated by the generator adhere to both the specified duration and the interval constraints given as parameters, ensuring that the generated interval is within the specified limits.
+
+***Each schedule viva's info must always be equals to each corresponding agenda viva's info***
+
+This property is focused on verifying that the scheduled vivas given by the execution of the algorithm over a agenda randomly generated contains the correct viva's information. In order to do this verification, it's necessary to match the schedule viva with the agenda viva by the title, given that they must be unique in all vivas. With the correspondence made, it's compared if the `StudentName` is the same, also if the `VivaJury` has the exact same resources and in the same roles.
+
+***The number of scheduled vivas must be equals to the agenda's vivas***
+
+This property is focused on the result of the algorithm's execution, where the scope is to ensure that the number of vivas is not alter during the execution.
+
+***Schedule total preference must always be equals to the sum of all agenda viva's resource's preference***
+
+This property ensures that after running the algorithm, the `TotalSchedulePreference` reflects the sum of the `AgendaPreference` values of all resources in the viva agenda. To achieve this, we compare each scheduled viva with its corresponding agenda viva. Then, it's analyzed the resource availabilities to identify the intersecting one with the scheduled viva's interval and sum the value values.
+
+***Schedule total preference must always be equals to the sum of each scheduled viva's preference***
+
+In complement with the property cited before *"Schedule total preference must always be equals to the sum of all agenda viva's resource's preference"*, is necessary to guarantee that the sum of the already schedule viva's preferences generated complies with the total preference.
+
+***Each viva's schedule duration is equal to the agenda's viva duration***
+
+This is also a property that is ran against a result given by the execution of the algorithm, and is fundamental to ensure that all scheduled viva's `TimeInterval` has the duration of the agenda's viva duration registered on the input.
+
 ## Observations
 
-> [!WARNING]
-> First algorithm does not satisfy all properties
+Currently, it's difficult to ensure that all properties focused on evaluating the correctness of the scheduling algorithm execution are met. This is due to the agenda generator producing valid agendas that don't necessarily adhere to a First Come First Serve (FCFS) order. So, considering that the MS1 algorithm doesn't cover all edge cases, and is focused on a FCFS order, for a large number of tests it fails, and is not possible to know how much attempts passed or failed. This is because of the characteristics of ScalaCheck that interrupts the property test at the first failure.
+
+However, to verify this, a temporary property, shown bellow, it was implemented to print whether the scheduling was generated correctly or not. The results suggest that the majority of the agendas are indeed correctly scheduled. Nevertheless, with the implementation of MS3 algorithm it's expected that all properties pass.
+
+```scala
+  
+  property("Temporary property") =
+    forAll(genAgenda):
+      agenda => {
+        execScheduleMS01(agenda) match
+          case Right(_) => println("It passed!")
+          case Left(e) => println(s"Error! Cause: e")
+        true
+      }
+```
+
+Also, for a more interactive and maintainable way to adjust the range of the generators/properties it was created constants at the begin of the files, like shown bellow:
+
+```scala
+  val RESOURCE_ID_MIN = 1
+  val RESOURCE_ID_MAX = 999
+  val RESOURCE_NAME_LENGTH_MIN = 3
+  val RESOURCE_NAME_LENGTH_MAX = 15
+  val AVAILABILITY_AGENDA_PREFERENCE_MIN = 1
+  val AVAILABILITY_AGENDA_PREFERENCE_MAX = 5
+  ...
+  val TEACHERS_PER_VIVA_MAX = 5
+  val EXTERNALS_PER_VIVA_MIN = 1
+  val EXTERNALS_PER_VIVA_MAX = 4
+  val AGENDA_TEACHERS_MIN = 2
+  val AGENDA_TEACHERS_MAX = 8
+  val EXTRA_AVAILABILITIES_MIN = 1
+  val EXTRA_AVAILABILITIES_MAX = 5
+```

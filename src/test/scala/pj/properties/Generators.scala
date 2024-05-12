@@ -197,7 +197,7 @@ object Generators:
   /**
    * Generates time intervals that dont overlap given a list of already associated time intervals
    */
-  def generateIntervalsNotOverlapped(intervalList: List[TimeInterval]): Gen[List[TimeInterval]] =
+  def genIntervalsNotOverlapped(intervalList: List[TimeInterval]): Gen[List[TimeInterval]] =
     val interval = for {
       extraNum <- Gen.chooseNum(EXTRA_AVAILABILITIES_MIN, EXTRA_AVAILABILITIES_MAX)
       i <- Gen.listOfN(extraNum, genGlobalIntervalTime)
@@ -205,7 +205,9 @@ object Generators:
 
     interval.flatMap { newIntervals =>
       newIntervals.foldLeft(List[TimeInterval]())((acc, newInterval) =>
-        val validInterval = newIntervals.forall(currentInterval => !intervalsOverlap(currentInterval, newInterval))
+        val validInterval = (newIntervals ::: intervalList).forall(currentInterval =>
+          !intervalsOverlap(currentInterval, newInterval)
+        )
 
         if validInterval then newInterval +: acc else acc
       )
@@ -224,7 +226,7 @@ object Generators:
       name <- genResourceName
       availabilities <- genAvailabilities(intervalList)
       extraNum <- Gen.chooseNum(EXTRA_AVAILABILITIES_MIN, EXTRA_AVAILABILITIES_MAX)
-      extraIntervals <- generateIntervalsNotOverlapped(intervalList)
+      extraIntervals <- genIntervalsNotOverlapped(intervalList)
       extraAvailabilities <- genAvailabilities(extraIntervals)
 
       external <- transformResultIntoGen(External.from(id, name, availabilities ::: extraAvailabilities))
@@ -243,7 +245,7 @@ object Generators:
       name <- genResourceName
       availabilities <- genAvailabilities(intervalList)
       extraNum <- Gen.chooseNum(EXTRA_AVAILABILITIES_MIN, EXTRA_AVAILABILITIES_MAX)
-      extraIntervals <- generateIntervalsNotOverlapped(intervalList)
+      extraIntervals <- genIntervalsNotOverlapped(intervalList)
       extraAvailabilities <- genAvailabilities(extraIntervals)
 
       teacher <- transformResultIntoGen(Teacher.from(id, name, availabilities ::: extraAvailabilities))
@@ -265,7 +267,7 @@ object Generators:
 
     val result = processedIntervals.foldLeft(List[String](), availableResources)((acc, e) => {
       if (precedes(targetInterval, e._1) || meets(targetInterval, e._1) || metBy(targetInterval, e._1) || precededBy(targetInterval, e._1))
-        // if they dont intersect then resources are eligible
+      // if they dont intersect then resources are eligible
         ((acc._1 ::: e._2.filter(a => acc._2.contains(a))).distinct, acc._2 diff e._2)
       else
         (acc._1 diff e._2, acc._2 diff e._2)
