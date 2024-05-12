@@ -6,6 +6,27 @@
 - Rui Neto - 1230211@isep.ipp.pt
 - Simão Santos - 1230212@isep.ipp.pt
 
+# Index
+
+- [Executive Summary - Milestone 1](#executive-summary---milestone-1)
+  - [Domain](#domain)
+    - [Domain Constraints](#domain-constraints)
+  - [Algorithm](#algorithm)
+      - [Calculate all interval intersections for viva resources](#calculate-all-interval-intersections-for-viva-resources)
+  - [Tests](#tests)
+    - [Tool used](#tool-used)
+    - [Test cases and strategy](#test-cases-and-strategy)
+      - [Unit Tests](#unit-tests)
+      - [Functional Tests](#functional-tests)
+    - [Tests results](#tests-results)
+- [Executive Summary - Milestone 2](#executive-summary---milestone-2)
+  - [Approach](#approach)
+  - [Generators](#generators)
+    - [Resource allocation](#resource-allocation)
+  - [Properties](#properties)
+  - [Observations](#observations)
+
+
 # Executive Summary - Milestone 1
 
 ## Domain
@@ -241,13 +262,13 @@ To further validate our algorithm, functional tests were conducted using XML inp
 | ScheduleMS01Test | 6          | 6                | All Passed     |
 | **Total**        | **6**      | **6**            | **All Passed** |
 
-#### Tests results
+### Tests results
 
 During the course of developing the vivas scheduling project, we encountered and resolved several bugs, thanks to our rigorous testing regime. Despite these challenges, **all 128 tests conducted across both unit and functional testing phases were successful**. This flawless execution of tests not only reaffirms the reliability of our domain but also validates the effectiveness of our scheduling algorithm.
 
 # Executive Summary - Milestone 2
 
-## Bottom up approach
+## Approach
 
 For our Property-based tests, we chose a **Bottom-up** approach, emphasizing a "component-centric" strategy. This method prioritizes generating and testing individual components before incorporating them into larger structures. By focusing on each component independently, we could swiftly detect defects in object creation and logic, enabling timely corrections before integration into more complex tests.
 
