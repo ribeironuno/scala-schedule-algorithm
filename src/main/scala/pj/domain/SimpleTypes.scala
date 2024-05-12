@@ -32,17 +32,14 @@ object SimpleTypes:
   object IntervalDateTime:
 
     def from(domainError: String => DomainError)(long: Long): Result[IntervalDateTime] =
-      if (long < 0)
-        Left(domainError(long.toString))
-      else
-        try
-          val dateTime = LocalDateTime.ofEpochSecond(long, 0, java.time.ZoneOffset.UTC)
-          if (dateTime.isBefore(LocalDateTime.MIN) || dateTime.isAfter(LocalDateTime.MAX))
-            Left(domainError(long.toString))
-          else
-            Right(dateTime)
-        catch
-          case e: DateTimeException => Left(domainError(long.toString))
+      try
+        val dateTime = LocalDateTime.ofEpochSecond(long, 0, java.time.ZoneOffset.UTC)
+        if (dateTime.isBefore(LocalDateTime.MIN) || dateTime.isAfter(LocalDateTime.MAX))
+          Left(domainError(long.toString))
+        else
+          Right(dateTime)
+      catch
+        case e: DateTimeException => Left(domainError(long.toString))
 
     def from(domainError: String => DomainError)(aDateTimeStr: String): Result[IntervalDateTime] =
       try

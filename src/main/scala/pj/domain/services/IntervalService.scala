@@ -59,3 +59,18 @@ object IntervalService:
    */
   def intervalHasExactDuration(interval: Interval, duration: VivaDuration): Boolean =
     interval.end.toSeconds - interval.start.toSeconds == duration.toSeconds
+
+  /**
+   * Checks if the intervalA overlaps with interval B
+   *
+   */
+  def intervalsOverlap(intervalA: Interval, intervalB: Interval): Boolean =
+    !(precedes(intervalA, intervalB) ||
+      meets(intervalA, intervalB) ||
+      metBy(intervalA, intervalB) ||
+      precededBy(intervalA, intervalB))
+
+  def allIntervalsDontOverlap(intervalList: List[Interval]): Boolean =
+    intervalList.combinations(2).forall:
+      case List(intervalA, intervalB) => !intervalsOverlap(intervalA, intervalB)
+      case _ => true  

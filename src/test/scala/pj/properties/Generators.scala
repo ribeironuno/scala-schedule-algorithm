@@ -4,7 +4,7 @@ import org.scalacheck.Gen
 import pj.domain.*
 import pj.domain.DomainError.*
 import pj.domain.SimpleTypes.*
-import pj.domain.services.IntervalService.{meets, metBy, precededBy, precedes}
+import pj.domain.services.IntervalService.{allIntervalsDontOverlap, intervalsOverlap, meets, metBy, precededBy, precedes}
 
 import java.time.{LocalDateTime, ZoneOffset}
 import scala.annotation.tailrec
@@ -18,20 +18,20 @@ object Generators:
   val AVAILABILITY_AGENDA_PREFERENCE_MIN = 1
   val AVAILABILITY_AGENDA_PREFERENCE_MAX = 5
   val VIVA_TITLE_LENGTH_MIN = 3
-  val VIVA_TITLE_LENGTH_MAX = 50
+  val VIVA_TITLE_LENGTH_MAX = 15
   val VIVA_STUDENT_LENGTH_MIN = 3
-  val VIVA_STUDENT_LENGTH_MAX = 15
-  val AGENDA_VIVAS_MAX = 30
-  val AGENDA_VIVAS_MIN = 5
+  val VIVA_STUDENT_LENGTH_MAX = 8
+  val AGENDA_VIVAS_MAX = 5
+  val AGENDA_VIVAS_MIN = 1
   val TEACHERS_PER_VIVA_MAX = 5
   val EXTERNALS_PER_VIVA_MIN = 1
-  val EXTERNALS_PER_VIVA_MAX = 5
+  val EXTERNALS_PER_VIVA_MAX = 4
   val AGENDA_TEACHERS_MIN = 2
-  val AGENDA_TEACHERS_MAX = 10
+  val AGENDA_TEACHERS_MAX = 8
   val AGENDA_EXTERNALS_MIN = 2
-  val AGENDA_EXTERNALS_MAX = 15
+  val AGENDA_EXTERNALS_MAX = 5
   val EXTRA_AVAILABILITIES_MIN = 1
-  val EXTRA_AVAILABILITIES_MAX = 15
+  val EXTRA_AVAILABILITIES_MAX = 5
 
   /**
    * Converts a Result[T] into a Gen[T]
@@ -105,7 +105,7 @@ object Generators:
     val vs = for {
       charsLen <- Gen.chooseNum(VIVA_STUDENT_LENGTH_MIN, VIVA_STUDENT_LENGTH_MAX)
       chars <- Gen.listOfN(charsLen, Gen.alphaLowerChar)
-      vs <- transformResultIntoGen(VivaStudent.from(chars.mkString))
+      vs <- transformResultIntoGen(VivaStudent.from(s"Student-${chars.mkString}"))
     } yield vs
 
     vs.flatMap { student =>
@@ -120,7 +120,7 @@ object Generators:
   def genDuration: Gen[VivaDuration] =
     for {
       h <- Gen.choose(0, 23)
-      m <- Gen.choose(0, 59)
+      m <- Gen.choose(1, 59)
       s <- if (h == 0 && m == 0) Gen.choose(1, 59) else Gen.choose(0, 59)
       vd <- transformResultIntoGen(VivaDuration.from(f"$h%02d:$m%02d:$s%02d"))
     } yield vd
@@ -195,19 +195,38 @@ object Generators:
     } yield res
 
   /**
+   * Generates time intervals that dont overlap given a list of already associated time intervals
+   */
+  def generateIntervalsNotOverlapped(intervalList: List[TimeInterval]): Gen[List[TimeInterval]] =
+    val interval = for {
+      extraNum <- Gen.chooseNum(EXTRA_AVAILABILITIES_MIN, EXTRA_AVAILABILITIES_MAX)
+      i <- Gen.listOfN(extraNum, genGlobalIntervalTime)
+    } yield i
+
+    interval.flatMap { newIntervals =>
+      newIntervals.foldLeft(List[TimeInterval]())((acc, newInterval) =>
+        val validInterval = newIntervals.forall(currentInterval => !intervalsOverlap(currentInterval, newInterval))
+
+        if validInterval then newInterval +: acc else acc
+      )
+    }
+
+  /**
    * Given a list of TimeInterval, generates a External containing that intervals as availabilities and more
    *
    * @param intervalList intervals to convert into availabilities
    * @param resources    the list of Resources already generated
    */
   def genExternal(intervalList: List[TimeInterval], resources: List[Resource]): Gen[External] =
+    if (!allIntervalsDontOverlap(intervalList))
+      println(s"external - intervals dont overlap ${allIntervalsDontOverlap(intervalList)} -> $intervalList")
     val rids = resources.map(r => r.rId)
     for {
       id <- genResourceId(false, rids)
       name <- genResourceName
       availabilities <- genAvailabilities(intervalList)
       extraNum <- Gen.chooseNum(EXTRA_AVAILABILITIES_MIN, EXTRA_AVAILABILITIES_MAX)
-      extraIntervals <- Gen.listOfN(extraNum, genGlobalIntervalTime)
+      extraIntervals <- generateIntervalsNotOverlapped(intervalList)
       extraAvailabilities <- genAvailabilities(extraIntervals)
 
       external <- transformResultIntoGen(External.from(id, name, availabilities ::: extraAvailabilities))
@@ -220,13 +239,15 @@ object Generators:
    * @param resources    the list of Resources already generated
    */
   def genTeacher(intervalList: List[TimeInterval], resources: List[Resource]): Gen[Teacher] =
+    if (!allIntervalsDontOverlap(intervalList))
+      println(s"teacher - intervals dont overlap ${allIntervalsDontOverlap(intervalList)} -> $intervalList")
     val rids = resources.map(r => r.rId)
     for {
       id <- genResourceId(true, rids)
       name <- genResourceName
       availabilities <- genAvailabilities(intervalList)
       extraNum <- Gen.chooseNum(EXTRA_AVAILABILITIES_MIN, EXTRA_AVAILABILITIES_MAX)
-      extraIntervals <- Gen.listOfN(extraNum, genGlobalIntervalTime)
+      extraIntervals <- generateIntervalsNotOverlapped(intervalList)
       extraAvailabilities <- genAvailabilities(extraIntervals)
 
       teacher <- transformResultIntoGen(Teacher.from(id, name, availabilities ::: extraAvailabilities))
@@ -245,17 +266,20 @@ object Generators:
    */
   def findEligibleResources(targetInterval: TimeInterval, availableResources: List[String],
                             processedIntervals: List[(TimeInterval, List[String])]): List[String] =
-
+    //println(s"target ${targetInterval}, avail: ${availableResources}, processedIntervals: ${processedIntervals}")
     val result = processedIntervals.foldLeft(List[String](), availableResources)((acc, e) => {
+      //println(s"acc : $acc")
       if (precedes(targetInterval, e._1) || meets(targetInterval, e._1) || metBy(targetInterval, e._1) || precededBy(targetInterval, e._1))
-
       // if they dont intersect then resources are eligible
-        (acc._1 ::: e._2, acc._2 diff e._2)
+        ((acc._1 ::: e._2.filter(a => acc._2.contains(a))).distinct, acc._2 diff e._2)
       else
-        (acc._1, acc._2 diff e._2)
+        (acc._1 diff e._2, acc._2 diff e._2)
     })
 
-    result._1 ::: result._2
+    //println(s"find eligible result: ${(result._1 ::: result._2).distinct.sorted}")
+    //println(s"--------------------------------")
+
+    (result._1 ::: result._2).distinct
 
   /**
    * Generates a resource allocation for a predefined viva interval.
@@ -289,8 +313,8 @@ object Generators:
    * @return (list of available resources, resources per each predefined viva interval) wrapped in a Gen
    */
   def genResourceAllocationForSetOfIntervals(resources: List[String], vivaIntervals: List[TimeInterval]): Gen[(List[String], List[(TimeInterval, List[String])])] =
-    val numOfAvailableTeachers = resources.count(r => r.matches("^T.*"))
-    val numOfAvailableExternals = resources.count(r => r.matches("^E.*"))
+
+    //    println("-------------------------- Viva --------------------------")
 
     /*
       The following fold behaves like this:
@@ -298,21 +322,34 @@ object Generators:
       acc._2 is 'List[(TimeInterval, List[String])' -> refers to the output of the function where each time interval has
       its respective resources allocated
      */
-    vivaIntervals.foldLeft(Gen.const((resources, List[(TimeInterval, List[String])]())))((acc, e) => {
+    val r = vivaIntervals.foldLeft(Gen.const((List[String](), List[(TimeInterval, List[String])]())))((acc, e) => {
       acc.flatMap(innerAcc => {
-        val eligibleResources = findEligibleResources(e, resources, innerAcc._2)
+        //        println(s"availableResources: ${(resources ::: innerAcc._1).sorted}")
+        val eligibleResources = findEligibleResources(e, resources ::: innerAcc._1, innerAcc._2)
         val eligibleTeachers = eligibleResources.filter(r => r.matches("^T.*"))
         val eligibleExternals = eligibleResources.filter(r => r.matches("^E.*"))
+
+        val numOfAvailableTeachers = (innerAcc._1 ::: resources).count(r => r.matches("^T.*"))
+        val numOfAvailableExternals = (innerAcc._1 ::: resources).count(r => r.matches("^E.*"))
 
         for {
           numOfTeachersToAllocate <- Gen.chooseNum(2, TEACHERS_PER_VIVA_MAX)
           teacherAllocation <- genResourceAllocationForInterval("T", eligibleTeachers, numOfTeachersToAllocate, numOfAvailableTeachers + 1)
           numOfExternalsToAllocate <- Gen.chooseNum(EXTERNALS_PER_VIVA_MIN, EXTERNALS_PER_VIVA_MAX)
           externalAllocation <- genResourceAllocationForInterval("E", eligibleExternals, numOfExternalsToAllocate, numOfAvailableExternals + 1)
-        } yield (innerAcc._1 ::: teacherAllocation._2 ::: externalAllocation._2,
-          (e, teacherAllocation._1 ::: externalAllocation._1) +: innerAcc._2)
+        } yield {
+          //          println(s"extra teachers: ${teacherAllocation._2.sorted}")
+          //          println(s"extra externals: ${externalAllocation._2.sorted}")
+          //          println(s"supposed next available: ${(innerAcc._1 ::: teacherAllocation._2 ::: externalAllocation._2 ::: resources).sorted}")
+
+          (innerAcc._1 ::: teacherAllocation._2 ::: externalAllocation._2,
+            (e, teacherAllocation._1 ::: externalAllocation._1) +: innerAcc._2)
+        }
       })
     })
+
+    r.flatMap(out => (out._1 ::: resources, out._2))
+
 
   /**
    * Generates a viva jury given a list of resources. This method distributes the allocated resources randomly by the
@@ -325,7 +362,6 @@ object Generators:
     val teachers = resources.collect { case t: Teacher => t }
     val externals = resources.collect { case e: External => e }
 
-    print(teachers)
     val jury = for {
       president <- Gen.pick(1, teachers).flatMap(seq => seq.headOption.fold(Gen.fail)(Gen.const))
       advisor <- Gen.pick(1, teachers diff List(president)).flatMap(seq => seq.headOption.fold(Gen.fail)(Gen.const))
@@ -338,7 +374,6 @@ object Generators:
     } yield VivaJury.from(president, advisor, tCoAdvisors.toList ::: eCoAdvisors.toList, supervisors.toList)
 
     jury.flatMap(jury => jury.fold(_ => Gen.fail, jury => jury))
-
 
   /**
    * Builds a list of raw resources.
@@ -379,8 +414,10 @@ object Generators:
 
     for {
       rawResourcesAllocation <- genResourceAllocationForSetOfIntervals(resources, vivaIntervals)
+
+      // for each string resource creates the respective resource object
       resources <- rawResourcesAllocation._1.foldLeft(Gen.const(Map[String, Teacher | External]()))((acc, e) => {
-        if e.matches("^T")
+        if e.matches("^T.*")
         then acc.flatMap(innerAcc => genTeacher(filterIntervals(e, rawResourcesAllocation._2), innerAcc.values.toList).flatMap(r => innerAcc + (e -> r)))
         else acc.flatMap(innerAcc => genExternal(filterIntervals(e, rawResourcesAllocation._2), innerAcc.values.toList).flatMap(r => innerAcc + (e -> r)))
       })

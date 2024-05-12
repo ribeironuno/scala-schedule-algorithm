@@ -22,6 +22,7 @@ final case class External private(override val rId: ResourceId, override val rNa
 
 private object ResourceOps:
   def isResourceValid(domainError: String => DomainError)(rId: ResourceId, rName: ResourceName, availabilities: List[AvailabilityAgenda]): Result[Unit] =
+    //Right(())
     if (availabilities.isEmpty) Left(domainError("empty availabilities"))
     else if (hasIntersectionsConflicts(availabilities)) Left(domainError(availabilities.toString()))
     else Right(())

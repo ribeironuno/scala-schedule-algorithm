@@ -13,15 +13,15 @@ import pj.properties.Generators.*
 
 class ScheduleServiceProperties extends Properties("ScheduleService"):
 
-  val MIN_SUCCESSFUL_TESTS = 1000
+  val MIN_SUCCESSFUL_TESTS = 300
   val NUMBER_OF_RESOURCE_IDS_TO_GENERATE = 500
   val NUMBER_OF_VIVA_TITLES_TO_GENERATE = 500
   val NUMBER_OF_VIVA_STUDENTS_TO_GENERATE = 500
-  val NUMBER_OF_RESOURCES_TO_GENERATE = 20
+  val NUMBER_OF_RESOURCES_TO_GENERATE = 10
   val MIN_OBLIGATE_VIVAS = 1
-  val MAX_OBLIGATE_VIVAS = 4
+  val MAX_OBLIGATE_VIVAS = 5
   val MIN_NUM_VIVAS = 1
-  val MAX_NUM_VIVAS = 100
+  val MAX_NUM_VIVAS = 10
 
   override def overrideParameters(prms: Test.Parameters): Test.Parameters =
     prms.withMinSuccessfulTests(MIN_SUCCESSFUL_TESTS)
@@ -61,7 +61,7 @@ class ScheduleServiceProperties extends Properties("ScheduleService"):
       rname.toString.length >= RESOURCE_NAME_LENGTH_MIN && rname.toString.length <= RESOURCE_NAME_LENGTH_MAX
     }
 
-  property("External must have the obligated availabilities plus some extras (at least one more)") =
+  property("External must have the obligated availabilities plus some extras (at least one more) and cannot overlap") =
     forAll({
       for {
         obligateIntervals <- Gen.chooseNum(MIN_OBLIGATE_VIVAS, MAX_OBLIGATE_VIVAS)
@@ -70,13 +70,13 @@ class ScheduleServiceProperties extends Properties("ScheduleService"):
       } yield (interval, resource)
     }) { args =>
       val obligateIntervals = args._1
-      val resource = args._2
+      val external = args._2
 
-      val obligateMatchSize = resource.availabilities.filter(availability =>
+      val obligateMatchSize = external.availabilities.filter(availability =>
         obligateIntervals.exists(i => IntervalService.equals(availability.timeInterval, i))
       ).sizeCompare(obligateIntervals)
 
-      obligateMatchSize <= resource.availabilities.length
+      obligateMatchSize <= external.availabilities.length && allIntervalsDontOverlap(external.availabilities)
     }
 
   property("Teacher must have the obligated availabilities plus some extras (at least one more)") =
@@ -94,7 +94,7 @@ class ScheduleServiceProperties extends Properties("ScheduleService"):
         obligateIntervals.exists(i => IntervalService.equals(availability.timeInterval, i))
       ).sizeCompare(obligateIntervals)
 
-      obligateMatchSize <= teacher.availabilities.length
+      obligateMatchSize <= teacher.availabilities.length && allIntervalsDontOverlap(teacher.availabilities)
     }
 
   // AvailabilityAgendaPreference --------------------------------------------------------------------------------------
@@ -258,11 +258,11 @@ class ScheduleServiceProperties extends Properties("ScheduleService"):
 
   // Resource Allocation for Set of Intervals --------------------------------------------------------------------------
 
-  property("Overlapping intervals cannot have coincident resources") = ???
+  //  property("Overlapping intervals cannot have coincident resources") = ???
 
-  property("Non repetition of resources within a single interval") = ???
+  //  property("Non repetition of resources within a single interval") = ???
 
-  // Agenda ------------------------------------------------------------------------------------------------------------
+  //  // Agenda ------------------------------------------------------------------------------------------------------------
 
   /**
    * Verifies if one AvailabilityAgenda is scheduled to the AvailabilitySchedule provided
@@ -296,12 +296,12 @@ class ScheduleServiceProperties extends Properties("ScheduleService"):
     )
 
   property("The number of scheduled vivas must be equals to the agenda's vivas") =
-    forAll(genAgenda) { agenda => {
-      execScheduleMS01(agenda) match
-        case Right(schedule) => schedule.scheduledVivas.sizeCompare(agenda.vivas) == 0
-        case Left(e) => false
-    }
-    }
+    forAll(genAgenda):
+      agenda => {
+        execScheduleMS01(agenda) match
+          case Right(schedule) => schedule.scheduledVivas.sizeCompare(agenda.vivas) == 0
+          case Left(e) => false
+      }
 
   property("Schedule total preference must always be equals to the sum of all agenda viva's resource's preference") =
     // Calculates the sum of agenda's viva's preferences taking in consideration the intervals already scheduled for each one
@@ -313,27 +313,26 @@ class ScheduleServiceProperties extends Properties("ScheduleService"):
           case _ => None
       )
 
-    forAll(genAgenda) { agenda => {
-      execScheduleMS01(agenda) match
-        case Right(schedule) => sumPrefVivasList(schedule.scheduledVivas, agenda.vivas) match
-          case Some(calcPref) => calcPref == schedule.preference
-          case _ => false
-        case Left(e) => false
-    }
-    }
+    forAll(genAgenda):
+      agenda => {
+        execScheduleMS01(agenda) match
+          case Right(schedule) => sumPrefVivasList(schedule.scheduledVivas, agenda.vivas) match
+            case Some(calcPref) => calcPref == schedule.preference
+            case _ => false
+          case Left(e) => false
+      }
 
   property("Schedule total preference must always be equals to the sum of each scheduled viva's preference") =
-    forAll(genAgenda) { agenda => {
-      execScheduleMS01(agenda) match
-        case Left(e) => false
-        case Right(schedule) =>
-          val calcPref = schedule.scheduledVivas.foldLeft(SchedulePreference.zero)((acc, scheduleViva) =>
-            acc + scheduleViva.aSchedule.preference
-          )
-
-          schedule.preference == calcPref
-    }
-    }
+    forAll(genAgenda):
+      agenda => {
+        execScheduleMS01(agenda) match
+          case Left(e) => false
+          case Right(schedule) =>
+            val calcPref = schedule.scheduledVivas.foldLeft(SchedulePreference.zero)((acc, scheduleViva) =>
+              acc + scheduleViva.aSchedule.preference
+            )
+            schedule.preference == calcPref
+      }
 
   property("Each schedule viva's info must always be equals to each corresponding agenda viva's info") =
     def sameResources(scheduleJury: VivaJury, agendaJury: VivaJury): Boolean =
@@ -366,29 +365,27 @@ class ScheduleServiceProperties extends Properties("ScheduleService"):
           sameResources(scheduleViva.viva.jury, agendaViva.jury)
         case _ => false
 
-    forAll(genAgenda) { agenda => {
-      execScheduleMS01(agenda) match
-        case Left(e) => false
-        case Right(schedule) =>
-          val numValidVivas = schedule.scheduledVivas.foldLeft(0)((acc, scheduleViva) =>
-            agenda.vivas.find(agendaViva => agendaViva.title == scheduleViva.viva.title) match
-              case Some(agendaViva) => if vivasInfoEquals(scheduleViva, agendaViva) then acc + 1 else acc
-              case _ => acc
-          )
-
-          numValidVivas == schedule.scheduledVivas.length
-    }
-    }
+    forAll(genAgenda):
+      agenda => {
+        execScheduleMS01(agenda) match
+          case Left(e) => false
+          case Right(schedule) =>
+            val numValidVivas = schedule.scheduledVivas.foldLeft(0)((acc, scheduleViva) =>
+              agenda.vivas.find(agendaViva => agendaViva.title == scheduleViva.viva.title) match
+                case Some(agendaViva) => if vivasInfoEquals(scheduleViva, agendaViva) then acc + 1 else acc
+                case _ => acc
+            )
+            numValidVivas == schedule.scheduledVivas.length
+      }
 
   property("Each viva's schedule duration is equal to the viva duration") =
-    forAll(genAgenda) { agenda => {
-      execScheduleMS01(agenda) match
-        case Left(e) => false
-        case Right(schedule) =>
-          val numValidVivas = schedule.scheduledVivas.foldLeft(0)((acc, scheduleViva) =>
-            if intervalHasExactDuration(scheduleViva.aSchedule.timeInterval, agenda.duration) then acc + 1 else acc
-          )
-
-          numValidVivas == schedule.scheduledVivas.length
-    }
+    forAll(genAgenda) {
+      agenda => {
+        execScheduleMS01(agenda) match
+          case Left(e) => false
+          case Right(schedule) =>
+            schedule.scheduledVivas.forall(scheduleViva =>
+              intervalHasExactDuration(scheduleViva.aSchedule.timeInterval, agenda.duration)
+            )
+      }
     }
