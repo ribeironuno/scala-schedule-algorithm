@@ -62,6 +62,7 @@ object Generators:
 
   /**
    * Generates a ResourceName
+   *
    */
   def genResourceName: Gen[ResourceName] =
     for {
@@ -119,7 +120,7 @@ object Generators:
   def genDuration: Gen[VivaDuration] =
     for {
       h <- Gen.choose(0, 23)
-      m <- Gen.choose(1, 59)
+      m <- Gen.choose(0, 59)
       s <- if (h == 0 && m == 0) Gen.choose(1, 59) else Gen.choose(0, 59)
       vd <- transformResultIntoGen(VivaDuration.from(f"$h%02d:$m%02d:$s%02d"))
     } yield vd
