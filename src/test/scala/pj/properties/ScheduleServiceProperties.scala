@@ -23,8 +23,8 @@ class ScheduleServiceProperties extends Properties("ScheduleService"):
   val MIN_NUM_VIVAS = 1
   val MAX_NUM_VIVAS = 10
 
-  override def overrideParameters(prms: Test.Parameters): Test.Parameters =
-    prms.withMinSuccessfulTests(MIN_SUCCESSFUL_TESTS)
+  override def overrideParameters(params: Test.Parameters): Test.Parameters =
+    params.withMinSuccessfulTests(MIN_SUCCESSFUL_TESTS)
 
   //Resources ---------------------------------------------------------------------------------------------------------
 
@@ -57,8 +57,8 @@ class ScheduleServiceProperties extends Properties("ScheduleService"):
       case Left(_) => false
 
   property("ResourceName must be valid") =
-    forAll(genResourceName) { rname =>
-      rname.toString.length >= RESOURCE_NAME_LENGTH_MIN && rname.toString.length <= RESOURCE_NAME_LENGTH_MAX
+    forAll(genResourceName) { rName =>
+      rName.toString.length >= RESOURCE_NAME_LENGTH_MIN && rName.toString.length <= RESOURCE_NAME_LENGTH_MAX
     }
 
   property("External must have the obligated availabilities plus some extras (at least one more) and cannot overlap") =
@@ -225,7 +225,8 @@ class ScheduleServiceProperties extends Properties("ScheduleService"):
         if resourceFlag == "T"
         then Gen.chooseNum(2, TEACHERS_PER_VIVA_MAX)
         else Gen.chooseNum(EXTERNALS_PER_VIVA_MIN, EXTERNALS_PER_VIVA_MAX)
-      allocation <- genResourceAllocationForInterval(resourceFlag, eligibleResources.toList, numOfRequiredResources, numOfAvailableResources + 1)
+      allocation <- genResourceAllocationForInterval(resourceFlag, eligibleResources.toList, numOfRequiredResources,
+        numOfAvailableResources + 1)
     } yield (
       allocation,
       numOfRequiredResources,
@@ -259,11 +260,60 @@ class ScheduleServiceProperties extends Properties("ScheduleService"):
 
   // Resource Allocation for Set of Intervals --------------------------------------------------------------------------
 
-  //  property("Overlapping intervals cannot have coincident resources") = ???
+  property("Overlapping intervals cannot have coincident resources") =
+    forAll({
+      for {
+        numOfVivas <- Gen.chooseNum(AGENDA_VIVAS_MIN, AGENDA_VIVAS_MAX)
+        globalDuration <- genDuration
+        globalTimeInterval <- genGlobalIntervalTime(globalDuration)
+        vivaDuration <- genDurationWithCeiling(globalDuration)
+        vivaIntervals <- Gen.listOfN(numOfVivas, genVivaIntervalTimeOf(globalTimeInterval, vivaDuration))
+        numOfAgendaTeachers <- Gen.chooseNum(AGENDA_TEACHERS_MIN, AGENDA_TEACHERS_MAX)
+        numOfAgendaExternals <- Gen.chooseNum(AGENDA_EXTERNALS_MIN, AGENDA_EXTERNALS_MAX)
+        allocation <- {
+          val resources = buildResources("T", numOfAgendaTeachers) ::: buildResources("E", numOfAgendaExternals)
+          genResourceAllocationForSetOfIntervals(resources, vivaIntervals)
+        }
+      } yield allocation
+    }):
+      allocation => {
+        allocation._2.forall(i => {
+          allocation._2.filter(a => !(a eq i)).forall(innerI => {
+            // intersects and has common resources
+            if !(precedes(i._1, innerI._1) ||
+              meets(i._1, innerI._1) ||
+              metBy(i._1, innerI._1) ||
+              precededBy(i._1, innerI._1)) &&
+              (i._2 diff innerI._2).sizeIs != i._2.sizeIs
+            then false
+            else true
+          })
+        })
+      }
 
-  //  property("Non repetition of resources within a single interval") = ???
+  property("Non repetition of resources within a single interval") =
+    forAll({
+      for {
+        numOfVivas <- Gen.chooseNum(AGENDA_VIVAS_MIN, AGENDA_VIVAS_MAX)
+        globalDuration <- genDuration
+        globalTimeInterval <- genGlobalIntervalTime(globalDuration)
+        vivaDuration <- genDurationWithCeiling(globalDuration)
+        vivaIntervals <- Gen.listOfN(numOfVivas, genVivaIntervalTimeOf(globalTimeInterval, vivaDuration))
+        numOfAgendaTeachers <- Gen.chooseNum(AGENDA_TEACHERS_MIN, AGENDA_TEACHERS_MAX)
+        numOfAgendaExternals <- Gen.chooseNum(AGENDA_EXTERNALS_MIN, AGENDA_EXTERNALS_MAX)
+        allocation <- {
+          val resources = buildResources("T", numOfAgendaTeachers) ::: buildResources("E", numOfAgendaExternals)
+          genResourceAllocationForSetOfIntervals(resources, vivaIntervals)
+        }
+      } yield allocation
+    }):
+      allocation => {
+        allocation._2.forall(i => {
+          i._2.distinct.sizeIs == i._2.sizeIs
+        })
+      }
 
-  //  // Agenda ------------------------------------------------------------------------------------------------------------
+  // Agenda ------------------------------------------------------------------------------------------------------------
 
   /**
    * Verifies if one AvailabilityAgenda is scheduled to the AvailabilitySchedule provided
