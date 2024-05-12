@@ -6,6 +6,27 @@
 - Rui Neto - 1230211@isep.ipp.pt
 - Simão Santos - 1230212@isep.ipp.pt
 
+# Index
+
+- [Executive Summary - Milestone 1](#executive-summary---milestone-1)
+  - [Domain](#domain)
+    - [Domain Constraints](#domain-constraints)
+  - [Algorithm](#algorithm)
+      - [Calculate all interval intersections for viva resources](#calculate-all-interval-intersections-for-viva-resources)
+  - [Tests](#tests)
+    - [Tool used](#tool-used)
+    - [Test cases and strategy](#test-cases-and-strategy)
+      - [Unit Tests](#unit-tests)
+      - [Functional Tests](#functional-tests)
+    - [Tests results](#tests-results)
+- [Executive Summary - Milestone 2](#executive-summary---milestone-2)
+  - [Approach](#approach)
+  - [Generators](#generators)
+    - [Resource allocation](#resource-allocation)
+  - [Properties](#properties)
+  - [Observations](#observations)
+
+
 # Executive Summary - Milestone 1
 
 ## Domain
@@ -215,7 +236,7 @@ Unit tests form the backbone of our project's validation strategy, ensuring each
 The unit tests for our project are organized within the directory `src/test/scala/pj/domain`. The table below provides a detailed summary of these tests, showcasing the rigor and successful outcomes of our efforts:
 
 | Entity               | Tests Done | Successful Tests | Status         |
- | -------------------- | ---------- | ---------------- | -------------- |
+| -------------------- | ---------- | ---------------- | -------------- |
 | IntervalAlgebraTests | 34         | 34               | All Passed     |
 | IntervalServiceTests | 7          | 7                | All Passed     |
 | ListServiceTest      | 9          | 9                | All Passed     |
@@ -237,20 +258,56 @@ The unit tests for our project are organized within the directory `src/test/scal
 To further validate our algorithm, functional tests were conducted using XML inputs and outputs. These tests were aimed at replicating "real-world" usage to ensure the algorithm not only works theoretically **but also performs under unknown operational conditions**. The tests and their corresponding XML files are located in `files/test/ms01` and `src/test/scala/pj/domain/schedule/ScheduleMS01Test.scala`, respectively.
 
 | Entity           | Tests Done | Successful Tests | Status         |
- | ---------------- | ---------- | ---------------- | -------------- |
+| ---------------- | ---------- | ---------------- | -------------- |
 | ScheduleMS01Test | 6          | 6                | All Passed     |
 | **Total**        | **6**      | **6**            | **All Passed** |
 
-#### Tests results
+### Tests results
 
 During the course of developing the vivas scheduling project, we encountered and resolved several bugs, thanks to our rigorous testing regime. Despite these challenges, **all 128 tests conducted across both unit and functional testing phases were successful**. This flawless execution of tests not only reaffirms the reliability of our domain but also validates the effectiveness of our scheduling algorithm.
 
 # Executive Summary - Milestone 2
 
+## Approach
+
+For our Property-based tests, we chose a **Bottom-up** approach, emphasizing a "component-centric" strategy. This method prioritizes generating and testing individual components before incorporating them into larger structures. By focusing on each component independently, we could swiftly detect defects in object creation and logic, enabling timely corrections before integration into more complex tests.
+
+We began by testing the `SimpleTypes`, as they constitute the least complex components of our algorithm. Once we verified the soundness of these basic elements, we progressed to develop generators and properties for the components that rely on them. This incremental approach continued until we successfully generated and tested **the creation a complete agenda**. This systematic process ensured not only the functionality of our algorithm but also the clarity and precision of each component, from the most elementary to the most intricate.
+
 ## Generators
 
 > [!NOTE]
-> Talk about Bottom up approach
+> All the following generators make use of the `transformResultIntoGen` function. This function is responsible to convert a Result[T] into a Gen[T] when we create an instance using its smart constructor.
+
+***genResourceId***
+
+This generator generates a `ResourceId`. It ensures that each generated ID is unique within the context of the provided list of existing IDs (`rids`). It employs recursion to handle cases where a generated ID coincides with an existing one. The function starts by determining a prefix based on the `isTeacher` parameter. If `isTeacher` is `true`, the prefix is set to "T"; otherwise, it's set to "E".
+
+Within a defined range (`RESOURCE_ID_MIN` to `RESOURCE_ID_MAX`), a random numeric ID is generated using `Gen.chooseNum` and formatted with leading zeros (e.g., "001", "002", etc.) and appended to the prefix to form a complete resource ID. If the generated ID already exists in the list, the function recursively calls itself to generate a new ID until a unique one is obtained.
+
+***genResourceName***
+
+This generator generates a random `ResourceName`. It starts by choosing a random length for the name within a specified range (`RESOURCE_NAME_LENGTH_MIN` to `RESOURCE_NAME_LENGTH_MAX`). Then, it generates a list of lowercase alphabetic characters of that length.
+
+***getAvailabilityAgendaPreference***
+
+This generator generates an `AvailabilityAgendaPreference` by first selecting a random preference value within a specified range (`AVAILABILITY_AGENDA_PREFERENCE_MIN` to `AVAILABILITY_AGENDA_PREFERENCE_MAX`). Then, it uses a conversion function to transform this value into an AvailabilityAgendaPreference object, handling any potential domain errors.
+
+***genVivaTitle***
+
+This generator generates a unique `VivaTitle` by first generating a random string of lowercase alphabetic characters within a specified length range (`VIVA_TITLE_LENGTH_MIN` to `VIVA_TITLE_LENGTH_MAX`). Then, it transforms this string into a `VivaTitle` object. Finally, it checks if the generated title already exists in the provided list of titles (`vtl`).
+
+***genVivaStudent***
+
+This generator generates a unique `VivaStudent` by first generating a random string of lowercase alphabetic characters within a specified length range (`VIVA_STUDENT_LENGTH_MIN` to `VIVA_STUDENT_LENGTH_MAX`). Then, it transforms this string into a `VivaStudent` object. Finally, it checks if the generated student already exists in the provided list of students (`vsl`).
+
+***genDuration***
+
+This generator generates a `VivaDuration`, representing the duration of a viva session. It does so by randomly selecting values for hours, minutes, and seconds within their respective valid ranges (0-23 for hours, 0-59 for minutes and seconds). However, if both hours and minutes are zero, it ensures that the seconds are between 1 and 59 **to avoid a duration of zero**. The selected values are then formatted into a string representing the duration (`hh:mm:ss`), and finally transformed into a VivaDuration object.
+
+***genDurationWithCeiling***
+
+This generator generates a `VivaDuration` with a ceiling limit specified by the received parameter. It starts by determining the maximum possible duration in seconds based on the ceiling. Then, it randomly selects values for hours, minutes, and seconds within their respective valid ranges, **ensuring that the total duration does not exceed the ceiling**. The selected values are then formatted into a string representing the duration (`hh:mm:ss`) and transformed into a `VivaDuration` object.
 
 ### Resource allocation
 
@@ -291,6 +348,38 @@ with each other. This process guarantees the validity of the resource allocation
 availability slot that aligns with the viva's scheduling requirements.
 
 ## Properties
+
+***Generated ResourceId must not exist in the list of existing ResourceIds***
+
+This property verifies that when the `genResourceId` function is called, the generated `ResourceId` does not exist in a list of existing IDs. It starts by generating a list of existing ResourceIds by randomly selecting numbers within a specified range, removing duplicates, and converting them into `ResourceId` objects.
+
+Then, it verifies that for all generated ResourceIds using `genResourceId`, none of them exist in the existing list. This ensures that the generated ResourceIds are unique within a provided list.
+
+***ResourceName must be valid***
+
+This property ensures that the generated `ResourceName` instances are valid, meaning their lengths fall within the specified range. It utilizes the `genResourceName` generator to produce random `ResourceName` instances. Then, it verifies that the length of each generated `ResourceName` falls within the acceptable range defined by `RESOURCE_NAME_LENGTH_MIN` and `RESOURCE_NAME_LENGTH_MAX`.
+
+***AvailabilityAgendaPreference must be valid***
+
+This property ensures the validity of generated `AvailabilityAgendaPreference` instances by verifying that their integer representations fall within the specified range. It utilizes the `getAvailabilityAgendaPreference` generator to produce random `AvailabilityAgendaPreference` instances. Then, it checks whether the integer representation of each generated preference (`aap.toString.toInt`) is within the acceptable range defined by `AVAILABILITY_AGENDA_PREFERENCE_MIN` and `AVAILABILITY_AGENDA_PREFERENCE_MAX`.
+
+***Generated VivaTitle must not exist in the list of existing VivaTitles***
+
+This property ensures that the generated `VivaTitle` instances are unique and do not exist in a list of existing titles. 
+
+It begins by generating a list of existing `VivaTitle` instances. This list is created by randomly selecting strings of lowercase alphabetic characters within the specified length range (`VIVA_TITLE_LENGTH_MIN` to `VIVA_TITLE_LENGTH_MAX`). Duplicate strings are removed, and the list is converted into `VivaTitle` objects. Then, it verifies if the generation of existing VivaTitles is successful. If so, it checks that for all generated `VivaTitle` instances using the `genVivaTitle` function with the provided list, none of them exist in the list.
+
+***Generated VivaStudent must not exist in the list of existing VivaStudents***
+
+This property ensures that the generated `VivaStudent` instances are unique and do not exist in a list of existing students. 
+
+It begins by generating a list of existing `VivaStudent` instances. This list is created by randomly selecting strings of lowercase alphabetic characters within the specified length range (`VIVA_STUDENT_LENGTH_MIN` to `VIVA_STUDENT_LENGTH_MAX`). Duplicate strings are removed, and the list is converted into `VivaStudent` objects. Then, it verifies if the generation of existing VivaStudents is successful. If so, it checks that for all generated `VivaStudent` instances using the `genVivaStudent` function with the provided list, none of them exist in the list.
+
+***VivaDuration with ceiling must be less than or equal to VivaDuration***
+
+This property ensures that a `VivaDuration` instance generated with a ceiling is less than or equal to the passed by parameter `VivaDuration`.
+
+It begins by generating an instance of `VivaDuration` and a `VivaDuration` with ceiling passing the first one by parameter. Then, it checks whether the duration represented by `duration` is greater than or equal to the duration represented by `durationWithCeiling`. This comparison is done based on the total number of seconds in each duration.
 
 ## Observations
 
