@@ -254,6 +254,42 @@ During the course of developing the vivas scheduling project, we encountered and
 
 ### Resource allocation
 
+The validity of vivas depends on the availability of at least one interval where all necessary resources can be accessed 
+for the duration of the viva. Each viva necessitates such an interval, making it crucial that intervals intersecting with 
+those of other vivas can't share resources; after all, one individual cannot be present in two vivas simultaneously. By 
+ensuring these conditions are met, we can confidently assert the validity of the set of vivas for a given agenda, 
+guaranteeing the presence of at least one suitable interval for each viva for scheduling.
+
+The purpose of resource allocation is to generate a valid distribution of resources for a predefined set of intervals 
+during which the vivas will take place, adhering to the conditions stated above. Initially, we determine the number of 
+vivas for a given agenda. Subsequently, we create an equal number of time intervals within a global interval. These 
+intervals signify the predetermined time slots for which each viva will occur.
+
+For instance, if we were tasked with scheduling 3 vivas, a potential arrangement of intervals might resemble the following 
+(see image below). Each interval corresponds to the time slot designated for each viva:
+
+![img.png](imgs/viva-time-intervals.png)
+
+Once we have established the intervals for each viva (v1, v2, and v3), we need to allocate a set of resources ensuring 
+that the resources allocated to v1 and v2 do not overlap due to their intersecting time intervals. Conversely, since the 
+time interval for v3 does not intersect with those of the other vivas, we have the flexibility to allocate its resources 
+without constraints.
+
+The algorithm illustrated in the following image facilitates valid resource allocation within predefined viva intervals. It 
+initiates by generating a resource list adhering to certain criteria, such as ensuring a minimum number of teachers and 
+externals. Subsequently, it iterates through each interval, computing the list of eligible resources for that interval. 
+These eligible resources encompass those not already assigned to intersecting intervals. If this list proves insufficient 
+to form a viva jury, for instance, lacking at least two teachers, the algorithm dynamically generates new resources to 
+supplement the available pool, maintaining validity. Finally, the resources are allocated to the viva, and the algorithm 
+proceeds to the next interval.
+
+![img.png](imgs/pbt-algorithm.png)
+
+Allocating resources essentially involves assigning each resource a single availability slot, which corresponds to the time 
+when the viva will take place. Following allocation, we generate additional availabilities, ensuring they do not intersect 
+with each other. This process guarantees the validity of the resource allocation, as each resource possesses at least one 
+availability slot that aligns with the viva's scheduling requirements.
+
 ## Properties
 
 ## Observations
