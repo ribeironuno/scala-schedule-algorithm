@@ -8,8 +8,6 @@
 
 # Index
 
-- [Vivas Schedule](#vivas-schedule)
-- [Index](#index)
 - [Executive Summary - Milestone 1](#executive-summary---milestone-1)
   - [Domain](#domain)
     - [Domain Constraints](#domain-constraints)
