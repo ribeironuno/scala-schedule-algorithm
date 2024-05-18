@@ -2,14 +2,11 @@ package pj.properties
 
 import org.scalacheck.Prop.forAll
 import org.scalacheck.{Gen, Properties, Test}
-import pj.domain.DomainError.*
 import pj.domain.*
 import pj.domain.SimpleTypes.*
 import pj.domain.schedule.ScheduleMS01.execScheduleMS01
 import pj.domain.services.IntervalService
 import pj.domain.services.IntervalService.*
-import pj.domain.services.ListService.sequence
-import pj.domain.*
 import pj.properties.Generators.*
 
 class ScheduleServiceProperties extends Properties("ScheduleService"):
@@ -99,14 +96,14 @@ class ScheduleServiceProperties extends Properties("ScheduleService"):
   // VivaTitle ---------------------------------------------------------------------------------------------------------
 
   property("Generated VivaTitle must not exist in the list of existing VivaTitles") =
-      val vtl: List[VivaTitle] = (1 to NUMBER_OF_VIVA_TITLES_TO_GENERATE).toList.flatMap(i => VivaTitle.from(f"Viva Title $i") match {
-        case Right(vt) => Some(vt)
-        case Left(_) => None
-      })
+    val vtl: List[VivaTitle] = (1 to NUMBER_OF_VIVA_TITLES_TO_GENERATE).toList.flatMap(i => VivaTitle.from(f"Viva Title $i") match {
+      case Right(vt) => Some(vt)
+      case Left(_) => None
+    })
 
-      forAll(genVivaTitle(vtl)) { title =>
-        !vtl.contains(title)
-      }
+    forAll(genVivaTitle(vtl)) { title =>
+      !vtl.contains(title)
+    }
 
   // VivaStudent -------------------------------------------------------------------------------------------------------
 

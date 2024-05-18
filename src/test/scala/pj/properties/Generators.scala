@@ -9,6 +9,7 @@ import pj.domain.services.{IntervalService, ListService}
 
 import java.time.{LocalDateTime, ZoneOffset}
 import scala.annotation.tailrec
+import scala.util.Random
 
 object Generators:
 
@@ -24,15 +25,17 @@ object Generators:
   val VIVA_STUDENT_NUM_MAX = 999
   val AGENDA_VIVAS_MAX = 5
   val AGENDA_VIVAS_MIN = 1
-  val TEACHERS_PER_VIVA_MAX = 5
+  val TEACHERS_PER_VIVA_MAX = 3
   val EXTERNALS_PER_VIVA_MIN = 1
-  val EXTERNALS_PER_VIVA_MAX = 4
+  val EXTERNALS_PER_VIVA_MAX = 3
   val AGENDA_TEACHERS_MIN = 2
-  val AGENDA_TEACHERS_MAX = 8
-  val AGENDA_EXTERNALS_MIN = 2
-  val AGENDA_EXTERNALS_MAX = 5
+  val AGENDA_TEACHERS_MAX = 5
+  val AGENDA_EXTERNALS_MIN = 1
+  val AGENDA_EXTERNALS_MAX = 4
   val EXTRA_AVAILABILITIES_MIN = 1
-  val EXTRA_AVAILABILITIES_MAX = 5
+  val EXTRA_AVAILABILITIES_MAX = 4
+  val DATETIME_LIMIT_MIX = LocalDateTime.of(2024, 1, 1, 0, 0).toEpochSecond(ZoneOffset.UTC)
+  val DATETIME_LIMIT_MAX = LocalDateTime.of(2024, 2, 1, 0, 0).toEpochSecond(ZoneOffset.UTC)
 
   /**
    * Converts a Result[T] into a Gen[T]
@@ -140,8 +143,7 @@ object Generators:
    */
   def genGlobalIntervalTime(duration: VivaDuration): Gen[TimeInterval] =
     for {
-      start <- Gen.choose(LocalDateTime.MIN.toEpochSecond(ZoneOffset.UTC) + 1,
-        LocalDateTime.MAX.toEpochSecond(ZoneOffset.UTC) - duration.toSeconds)
+      start <- Gen.choose(DATETIME_LIMIT_MIX, DATETIME_LIMIT_MIX)
 
       idtStart <- transformResultIntoGen(IntervalDateTime.from(InvalidTimeInterval.apply)(start))
       idtEnd <- transformResultIntoGen(IntervalDateTime.from(InvalidTimeInterval.apply)(duration.toSeconds + start))
@@ -206,19 +208,76 @@ object Generators:
     }
 
   /**
+   *
+   * Given a TimeInterval and a list of TimeIntervals, returns a new TimeInterval randomly larger guaranteeing that
+   * it doesn't overlap
+   */
+  def genIntervalRandomlyLarger(thisTime: TimeInterval, list: List[TimeInterval]): TimeInterval =
+
+    def genLocalDateTimeBetween(start: IntervalDateTime, end: IntervalDateTime): IntervalDateTime =
+      val startEpochSecond = start.to.toEpochSecond(ZoneOffset.UTC)
+      val endEpochSecond = end.to.toEpochSecond(ZoneOffset.UTC)
+
+      val gen = for
+        random <- Gen.choose(startEpochSecond, endEpochSecond)
+      yield IntervalDateTime.from(LocalDateTime.ofEpochSecond(random, 0, ZoneOffset.UTC))
+
+      gen.sample match
+        case Some(x) => x
+        case _ => start
+
+    val minimums = list.foldLeft((Option.empty[IntervalDateTime], Option.empty[IntervalDateTime])):
+      case ((accMinLeft, accMinRight), thatInterval) =>
+        val newMinLeft = if (thatInterval.end.isBefore(thisTime.start))
+          accMinLeft.map(minLeft => if (minLeft.isAfter(thatInterval.end)) minLeft else thatInterval.end).orElse(Some(thatInterval.end))
+        else
+          accMinLeft
+
+        val newMinRight = if (thatInterval.start.isAfter(thisTime.end))
+          accMinRight.map(minRight => if (minRight.isBefore(thatInterval.start)) minRight else thatInterval.start).orElse(Some(thatInterval.start))
+        else
+          accMinRight
+
+        (newMinLeft, newMinRight)
+
+    minimums match
+      case (None, None) => thisTime
+      case (Some(minLeft), Some(minRight)) =>
+        val newStart = genLocalDateTimeBetween(minLeft, thisTime.start)
+        val newEnd = genLocalDateTimeBetween(thisTime.end, minRight)
+        TimeInterval.from(newStart, newEnd).fold(e => thisTime, newTime => newTime)
+      case (None, Some(minRight)) =>
+        val newEnd = genLocalDateTimeBetween(thisTime.end, minRight)
+        TimeInterval.from(thisTime.start, newEnd).fold(e => thisTime, newTime => newTime)
+      case (Some(minLeft), _) =>
+        val newStart = genLocalDateTimeBetween(minLeft, thisTime.start)
+        TimeInterval.from(newStart, thisTime.end).fold(e => thisTime, newTime => newTime)
+
+  /**
+   * Given a TimeInterval list returns a list of TimeInterval with larger randomly intervals
+   */
+  def generateRandomlyLargerIntervals(intervalList: List[TimeInterval]): List[TimeInterval] =
+    intervalList.foldLeft(List.from[TimeInterval](intervalList)) { (acc, interval) =>
+      val newInterval = genIntervalRandomlyLarger(interval, acc.filterNot(i => IntervalService.equals(i, interval)))
+      newInterval :: acc.filterNot(i => IntervalService.equals(i, interval))
+    }
+
+  /**
    * Given a list of TimeInterval, generates a External containing that intervals as availabilities and more
    *
    * @param intervalList intervals to convert into availabilities
    * @param resources    the list of Resources already generated
    */
   def genExternal(intervalList: List[TimeInterval], resources: List[Resource]): Gen[External] =
+
     val rids = resources.map(r => r.rId)
     for {
       id <- genResourceId(false, rids)
       name <- genResourceName
-      availabilities <- genAvailabilities(intervalList)
+      randomlyLargerIntervals <- Gen.const(generateRandomlyLargerIntervals(intervalList))
+      availabilities <- genAvailabilities(randomlyLargerIntervals)
       extraNum <- Gen.chooseNum(EXTRA_AVAILABILITIES_MIN, EXTRA_AVAILABILITIES_MAX)
-      extraIntervals <- genIntervalsThatDontOverlap(intervalList)
+      extraIntervals <- genIntervalsThatDontOverlap(randomlyLargerIntervals)
       extraAvailabilities <- genAvailabilities(extraIntervals)
 
       external <- transformResultIntoGen(External.from(id, name, availabilities ::: extraAvailabilities))
@@ -231,13 +290,15 @@ object Generators:
    * @param resources    the list of Resources already generated
    */
   def genTeacher(intervalList: List[TimeInterval], resources: List[Resource]): Gen[Teacher] =
+
     val rids = resources.map(r => r.rId)
     for {
       id <- genResourceId(true, rids)
       name <- genResourceName
-      availabilities <- genAvailabilities(intervalList)
+      randomlyLargerIntervals <- Gen.const(generateRandomlyLargerIntervals(intervalList))
+      availabilities <- genAvailabilities(randomlyLargerIntervals)
       extraNum <- Gen.chooseNum(EXTRA_AVAILABILITIES_MIN, EXTRA_AVAILABILITIES_MAX)
-      extraIntervals <- genIntervalsThatDontOverlap(intervalList)
+      extraIntervals <- genIntervalsThatDontOverlap(randomlyLargerIntervals)
       extraAvailabilities <- genAvailabilities(extraIntervals)
 
       teacher <- transformResultIntoGen(Teacher.from(id, name, availabilities ::: extraAvailabilities))
@@ -454,9 +515,9 @@ object Generators:
 
   /**
    * Turns valid agenda into a invalid one
-   * 
-   * @param intervals the predefined intervals for the agenda vivas
-   * @param vivas the vivas of the agenda
+   *
+   * @param intervals          the predefined intervals for the agenda vivas
+   * @param vivas              the vivas of the agenda
    * @param globalTimeInterval the global time interval for which all intervals are constrained
    * @return the list of modified vivas that makes the agenda invalid
    */

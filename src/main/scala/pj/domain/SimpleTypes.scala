@@ -31,6 +31,9 @@ object SimpleTypes:
 
   object IntervalDateTime:
 
+    def from(localDateTime: LocalDateTime): IntervalDateTime =
+      localDateTime
+
     def from(domainError: String => DomainError)(long: Long): Result[IntervalDateTime] =
       try
         val dateTime = LocalDateTime.ofEpochSecond(long, 0, java.time.ZoneOffset.UTC)
