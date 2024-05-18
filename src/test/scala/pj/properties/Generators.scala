@@ -195,9 +195,9 @@ object Generators:
     } yield res
 
   /**
-   * Generates time intervals that dont overlap given a list of already associated time intervals
+   * Generates time intervals that dont overlap with a given list of already associated time intervals
    */
-  def genIntervalsNotOverlapped(intervalList: List[TimeInterval]): Gen[List[TimeInterval]] =
+  def genIntervalsThatDontOverlap(intervalList: List[TimeInterval]): Gen[List[TimeInterval]] =
     val interval = for {
       extraNum <- Gen.chooseNum(EXTRA_AVAILABILITIES_MIN, EXTRA_AVAILABILITIES_MAX)
       i <- Gen.listOfN(extraNum, genGlobalIntervalTime)
@@ -226,7 +226,7 @@ object Generators:
       name <- genResourceName
       availabilities <- genAvailabilities(intervalList)
       extraNum <- Gen.chooseNum(EXTRA_AVAILABILITIES_MIN, EXTRA_AVAILABILITIES_MAX)
-      extraIntervals <- genIntervalsNotOverlapped(intervalList)
+      extraIntervals <- genIntervalsThatDontOverlap(intervalList)
       extraAvailabilities <- genAvailabilities(extraIntervals)
 
       external <- transformResultIntoGen(External.from(id, name, availabilities ::: extraAvailabilities))
@@ -245,7 +245,7 @@ object Generators:
       name <- genResourceName
       availabilities <- genAvailabilities(intervalList)
       extraNum <- Gen.chooseNum(EXTRA_AVAILABILITIES_MIN, EXTRA_AVAILABILITIES_MAX)
-      extraIntervals <- genIntervalsNotOverlapped(intervalList)
+      extraIntervals <- genIntervalsThatDontOverlap(intervalList)
       extraAvailabilities <- genAvailabilities(extraIntervals)
 
       teacher <- transformResultIntoGen(Teacher.from(id, name, availabilities ::: extraAvailabilities))

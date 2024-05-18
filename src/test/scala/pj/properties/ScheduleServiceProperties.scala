@@ -2,13 +2,13 @@ package pj.properties
 
 import org.scalacheck.Prop.forAll
 import org.scalacheck.{Gen, Properties, Test}
-import pj.domain.*
 import pj.domain.DomainError.*
 import pj.domain.SimpleTypes.*
 import pj.domain.schedule.ScheduleMS01.execScheduleMS01
 import pj.domain.services.IntervalService
 import pj.domain.services.IntervalService.*
 import pj.domain.services.ListService.sequence
+import pj.domain.*
 import pj.properties.Generators.*
 
 class ScheduleServiceProperties extends Properties("ScheduleService"):
@@ -430,7 +430,7 @@ class ScheduleServiceProperties extends Properties("ScheduleService"):
       }
 
   property("Each viva's schedule duration is equal to the agenda's viva duration") =
-    forAll(genAgenda) {
+    forAll(genAgenda):
       agenda => {
         execScheduleMS01(agenda) match
           case Left(e) => false
@@ -439,4 +439,35 @@ class ScheduleServiceProperties extends Properties("ScheduleService"):
               intervalHasExactDuration(scheduleViva.aSchedule.timeInterval, agenda.duration)
             )
       }
-    }
+
+  property("The schedule's vivas resource cannot overlap with another schedule viva") =
+    def getResources(scheduleViva: ScheduleViva): List[Resource] =
+      scheduleViva.viva.jury.president :: scheduleViva.viva.jury.advisor ::
+        scheduleViva.viva.jury.coAdvisors ::: scheduleViva.viva.jury.supervisors
+
+    def findVivasThatIntersect(thisSchedule: ScheduleViva, scheduleVivaList: List[ScheduleViva]): List[ScheduleViva] =
+      scheduleVivaList.foldLeft(List[ScheduleViva]())((acc, thatSchedule) =>
+        if (intervalsOverlap(thisSchedule.aSchedule.timeInterval, thatSchedule.aSchedule.timeInterval))
+          thatSchedule :: acc
+        else
+          acc
+      )
+
+    forAll(genAgenda):
+      agenda =>
+        execScheduleMS01(agenda) match
+          case Left(e) => false
+          case Right(schedule) =>
+            schedule.scheduledVivas.forall { thisScheduleViva =>
+              val thisResources = getResources(thisScheduleViva)
+              val filteredScheduleVivas = schedule.scheduledVivas.filter(s =>
+                s.viva.title != thisScheduleViva.viva.title)
+
+              findVivasThatIntersect(thisScheduleViva, filteredScheduleVivas).forall { intersectSchedule =>
+                val intersectResources = getResources(intersectSchedule)
+
+                thisResources.forall { thisResource =>
+                  !intersectResources.exists(thatResource => thatResource.rId == thisResource.rId)
+                }
+              }
+            }
