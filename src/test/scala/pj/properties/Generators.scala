@@ -9,7 +9,6 @@ import pj.domain.services.{IntervalService, ListService}
 
 import java.time.{LocalDateTime, ZoneOffset}
 import scala.annotation.tailrec
-import scala.util.Random
 
 object Generators:
 

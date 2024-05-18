@@ -281,9 +281,11 @@ We began by testing the `SimpleTypes`, as they constitute the least complex comp
 
 ***genResourceId***
 
-This generator generates a `ResourceId`. It ensures that each generated ID is unique within the context of the provided list of existing IDs (`rids`). It employs recursion to handle cases where a generated ID coincides with an existing one. The function starts by determining a prefix based on the `isTeacher` parameter. If `isTeacher` is `true`, the prefix is set to "T"; otherwise, it's set to "E".
+This generator generates a new `ResourceId` that is unique among a given list of existing ResourceIds. It takes two parameters: isTeacher, a Boolean indicating if the resource is for a Teacher or External, and `rids`, a list of existing ResourceIds.
 
-Within a defined range (`RESOURCE_ID_MIN` to `RESOURCE_ID_MAX`), a random numeric ID is generated using `Gen.chooseNum` and formatted with leading zeros (e.g., "001", "002", etc.) and appended to the prefix to form a complete resource ID. If the generated ID already exists in the list, the function recursively calls itself to generate a new ID until a unique one is obtained.
+The function starts by setting a prefix based on the `isTeacher`. It then generates all possible IDs within a predefined range (`RESOURCE_ID_MIN` to `RESOURCE_ID_MAX`). These generated IDs are converted to `ResourceId` objects using `ResourceId.from` and collected into `allPossibleIds`.
+
+Next, it filters out any IDs that are already present in the provided list `rids`, resulting in `remainingIds`, which are the potential new ResourceIds that do not conflict with existing ones. Finally, the function uses a generator to randomly select one `ResourceId` from the `remainingIds`.
 
 ***genResourceName***
 
@@ -295,11 +297,15 @@ This generator generates an `AvailabilityAgendaPreference` by first selecting a 
 
 ***genVivaTitle***
 
-This generator generates a unique `VivaTitle` by first generating a random string of lowercase alphabetic characters within a specified length range (`VIVA_TITLE_LENGTH_MIN` to `VIVA_TITLE_LENGTH_MAX`). Then, it transforms this string into a `VivaTitle` object. Finally, it checks if the generated title already exists in the provided list of titles (`vtl`).
+This generator generates a new `VivaTitle` that is unique among a given list of existing VivaTitles. It starts by generating all possible titles within a predefined range (`VIVA_TITLE_NUM_MIN` to `VIVA_TITLE_NUM_MAX`). These generated titles are converted to `VivaTitle` objects using `VivaTitle.from` and collected into `allPossibleTitles`.
+
+Next, it filters out any titles that are already present in the provided list `vtl`, resulting in `remainingTitles`, which are the potential new VivaTitles that do not conflict with existing ones. Finally, it uses a generator to randomly select one `VivaTitle` from the `remainingTitles`.
 
 ***genVivaStudent***
 
-This generator generates a unique `VivaStudent` by first generating a random string of lowercase alphabetic characters within a specified length range (`VIVA_STUDENT_LENGTH_MIN` to `VIVA_STUDENT_LENGTH_MAX`). Then, it transforms this string into a `VivaStudent` object. Finally, it checks if the generated student already exists in the provided list of students (`vsl`).
+This generator generates a new `VivaStudent` that is unique among a given list of existing VivaStudents. It starts by generating all possible students within a predefined range (`VIVA_STUDENT_NUM_MIN` to `VIVA_STUDENT_NUM_MAX`). These generated students are converted to `VivaStudent` objects using `VivaStudent.from` and collected into `allPossibleStudents`.
+
+Next, it filters out any students that are already present in the provided list `vsl`, resulting in `remainingStudents`, which are the potential new VivaStudents that do not conflict with existing ones. Finally, it uses a generator to randomly select one `VivaStudent` from the `remainingStudents`.
 
 ***genDuration***
 
@@ -335,7 +341,6 @@ This is a generator that is focuses on generating a list of random  `TimeInterva
 ***genExternal and genTeacher***
 
 With the necessity of creating resources it was created a generator of `Teachers` and `Externals`. This is a more complex generator in order that uses another generators, like : `genResourceId`, `genResourceName`, `genAvailabilities`, `generateIntervalsNotOverlapped`. With the result of each inner generator it's possible to generate a resource type.
-
 
 ### Resource allocation
 
@@ -379,7 +384,7 @@ availability slot that aligns with the viva's scheduling requirements.
 
 ***Generated ResourceId must not exist in the list of existing ResourceIds***
 
-This property verifies that when the `genResourceId` function is called, the generated `ResourceId` does not exist in a list of existing IDs. It starts by generating a list of existing ResourceIds by randomly selecting numbers within a specified range, removing duplicates, and converting them into `ResourceId` objects.
+This property verifies that when the `genResourceId` function is called, the generated `ResourceId` does not exist in a list of existing IDs. It starts by generating a list of Int from 1 to `NUMBER_OF_RESOURCES_TO_GENERATE` and converting them into `ResourceId` objects.
 
 Then, it verifies that for all generated ResourceIds using `genResourceId`, none of them exist in the existing list. This ensures that the generated ResourceIds are unique within a provided list.
 
@@ -393,15 +398,16 @@ This property ensures the validity of generated `AvailabilityAgendaPreference` i
 
 ***Generated VivaTitle must not exist in the list of existing VivaTitles***
 
-This property ensures that the generated `VivaTitle` instances are unique and do not exist in a list of existing titles. 
 
-It begins by generating a list of existing `VivaTitle` instances. This list is created by randomly selecting strings of lowercase alphabetic characters within the specified length range (`VIVA_TITLE_LENGTH_MIN` to `VIVA_TITLE_LENGTH_MAX`). Duplicate strings are removed, and the list is converted into `VivaTitle` objects. Then, it verifies if the generation of existing VivaTitles is successful. If so, it checks that for all generated `VivaTitle` instances using the `genVivaTitle` function with the provided list, none of them exist in the list.
+This property verifies that when the `genVivaTitle` function is called, the generated `VivaTitle` does not exist in a list of existing titles. It starts by generating a list of Int from 1 to `NUMBER_OF_VIVA_TITLES_TO_GENERATE` and converting them into `VivaTitle` objects.
+
+Then, it verifies that for all generated VivaTitles using `genVivaTitle`, none of them exist in the existing list. This ensures that the generated VivaTitles are unique within a provided list.
 
 ***Generated VivaStudent must not exist in the list of existing VivaStudents***
 
-This property ensures that the generated `VivaStudent` instances are unique and do not exist in a list of existing students. 
+This property verifies that when the `genVivaStudent` function is called, the generated `VivaStudent` does not exist in a list of existing students. It starts by generating a list of Int from 1 to `NUMBER_OF_VIVA_STUDENTS_TO_GENERATE` and converting them into `VivaStudent` objects.
 
-It begins by generating a list of existing `VivaStudent` instances. This list is created by randomly selecting strings of lowercase alphabetic characters within the specified length range (`VIVA_STUDENT_LENGTH_MIN` to `VIVA_STUDENT_LENGTH_MAX`). Duplicate strings are removed, and the list is converted into `VivaStudent` objects. Then, it verifies if the generation of existing VivaStudents is successful. If so, it checks that for all generated `VivaStudent` instances using the `genVivaStudent` function with the provided list, none of them exist in the list.
+Then, it verifies that for all generated VivaStudents using `genVivaStudent`, none of them exist in the existing list. This ensures that the generated VivaStudents are unique within a provided list.
 
 ***VivaDuration with ceiling must be less than or equal to VivaDuration***
 
@@ -433,7 +439,6 @@ is to verify if the actual number of generated resources is equal to the expecte
 the difference between the required and eligible.
 
 ***Generated (extra) resources indexes must be the subsequent to the available resources indexes***
-
 
 This property ensures that newly generated resources are assigned sequential indexes following the existing resources. For 
 instance, if initially only resources T1 and T2 are available, subsequent resources would be indexed as T3, T4, and so forth.
