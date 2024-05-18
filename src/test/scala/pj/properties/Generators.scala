@@ -17,10 +17,10 @@ object Generators:
   val RESOURCE_NAME_LENGTH_MAX = 15
   val AVAILABILITY_AGENDA_PREFERENCE_MIN = 1
   val AVAILABILITY_AGENDA_PREFERENCE_MAX = 5
-  val VIVA_TITLE_LENGTH_MIN = 3
-  val VIVA_TITLE_LENGTH_MAX = 15
-  val VIVA_STUDENT_LENGTH_MIN = 3
-  val VIVA_STUDENT_LENGTH_MAX = 8
+  val VIVA_TITLE_NUM_MIN = 1
+  val VIVA_TITLE_NUM_MAX = 999
+  val VIVA_STUDENT_NUM_MIN = 1
+  val VIVA_STUDENT_NUM_MAX = 999
   val AGENDA_VIVAS_MAX = 5
   val AGENDA_VIVAS_MIN = 1
   val TEACHERS_PER_VIVA_MAX = 5
@@ -50,15 +50,12 @@ object Generators:
   def genResourceId(isTeacher: Boolean, rids: List[ResourceId]): Gen[ResourceId] =
     val prefix = if (isTeacher) "T" else "E"
 
-    val rid = for {
-      num <- Gen.chooseNum(RESOURCE_ID_MIN, RESOURCE_ID_MAX)
-      rid <- transformResultIntoGen(ResourceId.from(prefix + "%03d".format(num)))
-    } yield rid
+    val allPossibleIds = (RESOURCE_ID_MIN to RESOURCE_ID_MAX).map(num => ResourceId.from(prefix + "%03d".format(num)))
+      .collect { case Right(resourceId) => resourceId }
 
-    rid.flatMap { id =>
-      if (rids.contains(id)) genResourceId(isTeacher, rids)
-      else Gen.const(id)
-    }
+    val remainingIds = allPossibleIds.diff(rids)
+
+    Gen.oneOf(remainingIds)
 
   /**
    * Generates a ResourceName
@@ -86,32 +83,26 @@ object Generators:
    *
    */
   def genVivaTitle(vtl: List[VivaTitle]): Gen[VivaTitle] =
-    val vt = for {
-      charsLen <- Gen.chooseNum(VIVA_TITLE_LENGTH_MIN, VIVA_TITLE_LENGTH_MAX)
-      chars <- Gen.listOfN(charsLen, Gen.alphaLowerChar)
-      vt <- transformResultIntoGen(VivaTitle.from(chars.mkString))
-    } yield vt
+    val allPossibleTitles = (VIVA_TITLE_NUM_MIN to VIVA_TITLE_NUM_MAX).map(num =>
+        VivaTitle.from("Viva Title " + "%d".format(num)))
+      .collect { case Right(title) => title }
 
-    vt.flatMap { title =>
-      if (vtl.contains(title)) genVivaTitle(vtl)
-      else Gen.const(title)
-    }
+    val remainingTitles = allPossibleTitles.diff(vtl)
+
+    Gen.oneOf(remainingTitles)
 
   /**
    * Generates a VivaStudent
    *
    */
   def genVivaStudent(vsl: List[VivaStudent]): Gen[VivaStudent] =
-    val vs = for {
-      charsLen <- Gen.chooseNum(VIVA_STUDENT_LENGTH_MIN, VIVA_STUDENT_LENGTH_MAX)
-      chars <- Gen.listOfN(charsLen, Gen.alphaLowerChar)
-      vs <- transformResultIntoGen(VivaStudent.from(s"Student-${chars.mkString}"))
-    } yield vs
+    val allPossibleStudents = (VIVA_STUDENT_NUM_MIN to VIVA_STUDENT_NUM_MAX).map(num =>
+        VivaStudent.from("Viva Student " + "%d".format(num)))
+      .collect { case Right(student) => student }
 
-    vs.flatMap { student =>
-      if (vsl.contains(student)) genVivaStudent(vsl)
-      else Gen.const(student)
-    }
+    val remainingStudents = allPossibleStudents.diff(vsl)
+
+    Gen.oneOf(remainingStudents)
 
   /**
    * Generates a VivaDuration

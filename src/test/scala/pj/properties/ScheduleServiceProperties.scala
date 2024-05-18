@@ -3,6 +3,7 @@ package pj.properties
 import org.scalacheck.Prop.forAll
 import org.scalacheck.{Gen, Properties, Test}
 import pj.domain.DomainError.*
+import pj.domain.*
 import pj.domain.SimpleTypes.*
 import pj.domain.schedule.ScheduleMS01.execScheduleMS01
 import pj.domain.services.IntervalService
@@ -14,10 +15,9 @@ import pj.properties.Generators.*
 class ScheduleServiceProperties extends Properties("ScheduleService"):
 
   val MIN_SUCCESSFUL_TESTS = 300
-  val NUMBER_OF_RESOURCE_IDS_TO_GENERATE = 500
+  val NUMBER_OF_RESOURCES_TO_GENERATE = 500
   val NUMBER_OF_VIVA_TITLES_TO_GENERATE = 500
   val NUMBER_OF_VIVA_STUDENTS_TO_GENERATE = 500
-  val NUMBER_OF_RESOURCES_TO_GENERATE = 10
   val MIN_OBLIGATE_VIVAS = 1
   val MAX_OBLIGATE_VIVAS = 5
   val MIN_NUM_VIVAS = 1
@@ -29,32 +29,24 @@ class ScheduleServiceProperties extends Properties("ScheduleService"):
   //Resources ---------------------------------------------------------------------------------------------------------
 
   property("Generated ResourceId must not exist in the list of existing ResourceIds (Teacher)") =
-    val rids: Result[List[ResourceId]] =
-      Gen.listOfN(NUMBER_OF_RESOURCE_IDS_TO_GENERATE, Gen.chooseNum(RESOURCE_ID_MIN, RESOURCE_ID_MAX))
-        .map(_.distinct.take(NUMBER_OF_RESOURCE_IDS_TO_GENERATE)).sample match
-        case Some(numbers) => sequence(numbers.map(i => ResourceId.from("T%03d".format(i))))
-        case None => Left(InvalidResourceId("Failed to generate ResourceIds"))
+    val rids: List[ResourceId] = (1 to 500).toList.flatMap(i => ResourceId.from(f"T$i%03d") match {
+      case Right(id) => Some(id)
+      case Left(_) => None
+    })
 
-    rids match
-      case Right(ids) =>
-        forAll(genResourceId(true, ids)) { id =>
-          !ids.contains(id)
-        }
-      case Left(_) => false
+    forAll(genResourceId(true, rids)) { id =>
+      !rids.contains(id)
+    }
 
   property("Generated ResourceId must not exist in the list of existing ResourceIds (External)") =
-    val rids: Result[List[ResourceId]] =
-      Gen.listOfN(NUMBER_OF_RESOURCE_IDS_TO_GENERATE, Gen.chooseNum(RESOURCE_ID_MIN, RESOURCE_ID_MAX))
-        .map(_.distinct.take(NUMBER_OF_RESOURCE_IDS_TO_GENERATE)).sample match
-        case Some(numbers) => sequence(numbers.map(i => ResourceId.from("E%03d".format(i))))
-        case None => Left(InvalidResourceId("Failed to generate ResourceIds"))
+    val rids: List[ResourceId] = (1 to NUMBER_OF_RESOURCES_TO_GENERATE).toList.flatMap(i => ResourceId.from(f"E$i%03d") match {
+      case Right(id) => Some(id)
+      case Left(_) => None
+    })
 
-    rids match
-      case Right(ids) =>
-        forAll(genResourceId(false, ids)) { id =>
-          !ids.contains(id)
-        }
-      case Left(_) => false
+    forAll(genResourceId(true, rids)) { id =>
+      !rids.contains(id)
+    }
 
   property("ResourceName must be valid") =
     forAll(genResourceName) { rName =>
@@ -107,36 +99,26 @@ class ScheduleServiceProperties extends Properties("ScheduleService"):
   // VivaTitle ---------------------------------------------------------------------------------------------------------
 
   property("Generated VivaTitle must not exist in the list of existing VivaTitles") =
-    val vivaTitles: Result[List[VivaTitle]] =
-      Gen.listOfN(NUMBER_OF_VIVA_TITLES_TO_GENERATE,
-        Gen.chooseNum(VIVA_TITLE_LENGTH_MIN, VIVA_TITLE_LENGTH_MAX).flatMap(n => Gen.listOfN(n, Gen.alphaLowerChar).map(_.mkString))
-      ).map(_.distinct.take(NUMBER_OF_VIVA_TITLES_TO_GENERATE)).sample match
-        case Some(strings) => sequence(strings.map(s => VivaTitle.from(s.mkString)))
-        case None => Left(InvalidVivaTitle("Failed to generate VivaTitles"))
+      val vtl: List[VivaTitle] = (1 to NUMBER_OF_VIVA_TITLES_TO_GENERATE).toList.flatMap(i => VivaTitle.from(f"Viva Title $i") match {
+        case Right(vt) => Some(vt)
+        case Left(_) => None
+      })
 
-    vivaTitles match
-      case Right(vts) =>
-        forAll(genVivaTitle(vts)) { vt =>
-          !vts.contains(vt)
-        }
-      case Left(_) => false
+      forAll(genVivaTitle(vtl)) { title =>
+        !vtl.contains(title)
+      }
 
   // VivaStudent -------------------------------------------------------------------------------------------------------
 
   property("Generated VivaStudent must not exist in the list of existing VivaStudents") =
-    val vivaStudents: Result[List[VivaStudent]] =
-      Gen.listOfN(NUMBER_OF_VIVA_STUDENTS_TO_GENERATE,
-        Gen.chooseNum(VIVA_STUDENT_LENGTH_MIN, VIVA_STUDENT_LENGTH_MAX).flatMap(n => Gen.listOfN(n, Gen.alphaLowerChar).map(_.mkString))
-      ).map(_.distinct.take(NUMBER_OF_VIVA_STUDENTS_TO_GENERATE)).sample match
-        case Some(strings) => sequence(strings.map(s => VivaStudent.from(s.mkString)))
-        case None => Left(InvalidVivaStudent("Failed to generate VivaStudents"))
+    val vsl: List[VivaStudent] = (1 to NUMBER_OF_VIVA_STUDENTS_TO_GENERATE).toList.flatMap(i => VivaStudent.from(f"Viva Student $i") match {
+      case Right(vs) => Some(vs)
+      case Left(_) => None
+    })
 
-    vivaStudents match
-      case Right(vss) =>
-        forAll(genVivaStudent(vss)) { vs =>
-          !vss.contains(vs)
-        }
-      case Left(_) => false
+    forAll(genVivaStudent(vsl)) { student =>
+      !vsl.contains(student)
+    }
 
   // VivaDuration ------------------------------------------------------------------------------------------------------
 
