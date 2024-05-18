@@ -4,7 +4,8 @@ import org.scalacheck.Gen
 import pj.domain.*
 import pj.domain.DomainError.*
 import pj.domain.SimpleTypes.*
-import pj.domain.services.IntervalService.{allIntervalsDontOverlap, intervalsOverlap, meets, metBy, precededBy, precedes}
+import pj.domain.services.IntervalService.*
+import pj.domain.services.{IntervalService, ListService}
 
 import java.time.{LocalDateTime, ZoneOffset}
 import scala.annotation.tailrec
@@ -148,7 +149,7 @@ object Generators:
    */
   def genGlobalIntervalTime(duration: VivaDuration): Gen[TimeInterval] =
     for {
-      start <- Gen.choose(LocalDateTime.MIN.toEpochSecond(ZoneOffset.UTC),
+      start <- Gen.choose(LocalDateTime.MIN.toEpochSecond(ZoneOffset.UTC) + 1,
         LocalDateTime.MAX.toEpochSecond(ZoneOffset.UTC) - duration.toSeconds)
 
       idtStart <- transformResultIntoGen(IntervalDateTime.from(InvalidTimeInterval.apply)(start))
@@ -440,3 +441,47 @@ object Generators:
       vivas <- genVivas(vivaIntervals, numOfAgendaTeachers, numOfAgendaExternals)
       agenda <- transformResultIntoGen(Agenda.from(vivaDuration, vivas))
     } yield agenda
+
+  /**
+   * Generates an invalid agenda
+   *
+   * @return the agenda
+   */
+  def genInvalidAgenda: Gen[Agenda] =
+    for {
+      numOfVivas <- Gen.chooseNum(AGENDA_VIVAS_MIN, AGENDA_VIVAS_MAX)
+      globalDuration <- genDuration
+      globalTimeInterval <- genGlobalIntervalTime(globalDuration)
+      vivaDuration <- genDurationWithCeiling(globalDuration)
+      vivaIntervals <- Gen.listOfN(numOfVivas, genVivaIntervalTimeOf(globalTimeInterval, vivaDuration))
+      numOfAgendaTeachers <- Gen.chooseNum(AGENDA_TEACHERS_MIN, AGENDA_TEACHERS_MAX)
+      numOfAgendaExternals <- Gen.chooseNum(AGENDA_EXTERNALS_MIN, AGENDA_EXTERNALS_MAX)
+      vivas <- genVivas(vivaIntervals, numOfAgendaTeachers, numOfAgendaExternals)
+      mVivas <- makeAgendaInvalid(vivaIntervals, vivas, globalTimeInterval)
+      agenda <- transformResultIntoGen(Agenda.from(vivaDuration, mVivas))
+    } yield agenda
+
+  /**
+   * Turns valid agenda into a invalid one
+   * 
+   * @param intervals the predefined intervals for the agenda vivas
+   * @param vivas the vivas of the agenda
+   * @param globalTimeInterval the global time interval for which all intervals are constrained
+   * @return the list of modified vivas that makes the agenda invalid
+   */
+  def makeAgendaInvalid(intervals: List[TimeInterval], vivas: List[Viva], globalTimeInterval: TimeInterval): Gen[List[Viva]] =
+    Gen.pick(1, vivas).flatMap(viva => {
+      val newViva = viva.map(v => {
+        val resourceToModify = v.jury.president
+
+        for {
+          start <- IntervalDateTime.from(InvalidTimeInterval.apply)(globalTimeInterval.start.toSeconds - 1)
+          end <- IntervalDateTime.from(InvalidTimeInterval.apply)(globalTimeInterval.start.toSeconds)
+          interval <- TimeInterval.from(start, end)
+          preference <- AvailabilityAgendaPreference.from(InvalidPreference.apply)("2")
+          newResource <- Teacher.from(resourceToModify.rId, resourceToModify.rName, List(AvailabilityAgenda(interval, preference)))
+          newVivaJury <- VivaJury.from(newResource, v.jury.advisor, v.jury.coAdvisors, v.jury.supervisors)
+        } yield Viva(v.title, v.student, newVivaJury)
+      })
+      ListService.sequence(newViva.toList).fold(_ => Gen.fail, nv => nv ::: vivas diff viva)
+    })

@@ -430,7 +430,7 @@ class ScheduleServiceProperties extends Properties("ScheduleService"):
       }
 
   property("Each viva's schedule duration is equal to the agenda's viva duration") =
-    forAll(genAgenda) {
+    forAll(genAgenda):
       agenda => {
         execScheduleMS01(agenda) match
           case Left(e) => false
@@ -439,4 +439,19 @@ class ScheduleServiceProperties extends Properties("ScheduleService"):
               intervalHasExactDuration(scheduleViva.aSchedule.timeInterval, agenda.duration)
             )
       }
-    }
+
+  property("Invalid agendas have one resource that is outside the intersection scope") =
+    forAll(genInvalidAgenda) {
+      agenda => {
+        agenda.vivas.filter(v => {
+          val resources = List(v.jury.president, v.jury.advisor) ::: v.jury.coAdvisors ::: v.jury.supervisors
+          val resourcesWithOneAvailability = resources.filter(r => r.availabilities.sizeIs == 1)
+
+          resourcesWithOneAvailability.filter(r => {
+            resources.filter(innerR => !(innerR equals r)).filter(innerR => {
+              allIntervalsDontOverlap(r.availabilities.map(a => a.timeInterval) ::: innerR.availabilities.map(a => a.timeInterval))
+            }).sizeIs >= 1
+          }).sizeIs >= 1
+        }).sizeIs >= 1
+      }
+    }  
