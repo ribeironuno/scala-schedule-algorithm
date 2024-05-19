@@ -9,6 +9,7 @@ final case class Agenda private(duration: VivaDuration,
 
 object Agenda:
   def from(duration: VivaDuration, vivas: List[Viva]): Result[Agenda] =
+    //Right(Agenda(duration, vivas))
     if (vivas.isEmpty) Left(InvalidVivasList("Vivas list is empty"))
     else if (hasDuplicatedValue(vivas, _.student)) Left(InvalidVivasList("Vivas list has duplicated students ids"))
     else if (hasDuplicatedValue(vivas, _.title)) Left(InvalidVivasList("Vivas list has duplicated titles"))

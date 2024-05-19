@@ -1,6 +1,7 @@
 package pj.domain.services
 
 import pj.domain.Interval
+import pj.domain.SimpleTypes.VivaDuration
 import pj.domain.services.ListService.*
 
 /**
@@ -51,3 +52,25 @@ object IntervalService:
       case List(_) => false // only one element
       case _ => false // empty list
     hasInvalidIntervals
+
+  /**
+   * Verifies if the interval has the exact duration given
+   *
+   */
+  def intervalHasExactDuration(interval: Interval, duration: VivaDuration): Boolean =
+    interval.end.toSeconds - interval.start.toSeconds == duration.toSeconds
+
+  /**
+   * Checks if the intervalA overlaps with interval B
+   *
+   */
+  def intervalsOverlap(intervalA: Interval, intervalB: Interval): Boolean =
+    !(precedes(intervalA, intervalB) ||
+      meets(intervalA, intervalB) ||
+      metBy(intervalA, intervalB) ||
+      precededBy(intervalA, intervalB))
+
+  def allIntervalsDontOverlap(intervalList: List[Interval]): Boolean =
+    intervalList.combinations(2).forall:
+      case List(intervalA, intervalB) => !intervalsOverlap(intervalA, intervalB)
+      case _ => true  
