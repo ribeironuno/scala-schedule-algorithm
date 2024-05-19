@@ -2,12 +2,14 @@
 
 **Team Members:**
 
-- Nuno Ribeiro - 1230201@isep.ipp.pt
-- Rui Neto - 1230211@isep.ipp.pt
-- Simão Santos - 1230212@isep.ipp.pt
+-   Nuno Ribeiro - 1230201@isep.ipp.pt
+-   Rui Neto - 1230211@isep.ipp.pt
+-   Simão Santos - 1230212@isep.ipp.pt
 
 # Index
 
+- [Vivas Schedule](#vivas-schedule)
+- [Index](#index)
 - [Executive Summary - Milestone 1](#executive-summary---milestone-1)
   - [Domain](#domain)
     - [Domain Constraints](#domain-constraints)
@@ -26,7 +28,6 @@
   - [Properties](#properties)
   - [Observations](#observations)
 
-
 # Executive Summary - Milestone 1
 
 ## Domain
@@ -37,20 +38,20 @@ Given the problem, it was necessary to model the domain, in order to support all
 
 In order to guarantee the base properties to all domain, it was created simple types based on the opaque types. We used this kind of strategy to hide the real type to the outside, allowing only the operations defined by the extensions methods that we defined. Also, it constraints the creation to guarantee that all values created are inside the domain boundaries. With this in mind, it was created the following simple types:
 
-- **ResourceId**: Represents a resource ID, ensuring that all adhere to the domain pattern. The validation it was done by regex pattern.
-- **ResourceName**: Represents the resource name, ensuring that all created names are valid, i.e, not blank.
-- **IntervalDateTime**: Represents the date and time values used in the all domain logic.
-- **AvailabilityAgendaPreference**: Represents the preference used for the agenda (input file) of a Viva, where it only supports values from 1 to 5.
-- **VivaTitle**: Represents a valid title, i.e., not blank.
-- **VivaStudent**: It represents a student from Viva, however, we could treat a student as a class, but given that only the name appears in the domain, it was decided that it's enough to represent only the name. 
-- **SchedulePreference**: Represents a schedule preference - a positive integer.
-- **VivaDuration**: Represents the duration of the Viva.
+-   **ResourceId**: Represents a resource ID, ensuring that all adhere to the domain pattern. The validation it was done by regex pattern.
+-   **ResourceName**: Represents the resource name, ensuring that all created names are valid, i.e, not blank.
+-   **IntervalDateTime**: Represents the date and time values used in the all domain logic.
+-   **AvailabilityAgendaPreference**: Represents the preference used for the agenda (input file) of a Viva, where it only supports values from 1 to 5.
+-   **VivaTitle**: Represents a valid title, i.e., not blank.
+-   **VivaStudent**: It represents a student from Viva, however, we could treat a student as a class, but given that only the name appears in the domain, it was decided that it's enough to represent only the name.
+-   **SchedulePreference**: Represents a schedule preference - a positive integer.
+-   **VivaDuration**: Represents the duration of the Viva.
 
-The domain diagram illustrates the creation of an abstraction within the resources to facilitate the detection of roles, rather than relying on a flag within the class, for example. This design decision reduces the responsibility for creating a `VivaJury`, as the incoming data is validated. Each resource is associated with a list of agenda availabilities, each with a preference ranking from 1 to 5, depending on the resource's choice. 
+The domain diagram illustrates the creation of an abstraction within the resources to facilitate the detection of roles, rather than relying on a flag within the class, for example. This design decision reduces the responsibility for creating a `VivaJury`, as the incoming data is validated. Each resource is associated with a list of agenda availabilities, each with a preference ranking from 1 to 5, depending on the resource's choice.
 
 These availabilities are represented through the `TimeInterval` abstraction, encapsulated within a Trait, making an Algebraic Data Types. The goal is to centralize all values related to time intervals. This allows service functions such as Allen's Algebra to utilize the logic within the Trait `Interval` and extend its applicability across all data types containing start and end times.
 
-Additionally, this approach allows for centralized interval validation. By ensuring the base class's validation, so, other classes can accept it as a parameter and skip individual validation steps. This simplifies the process. 
+Additionally, this approach allows for centralized interval validation. By ensuring the base class's validation, so, other classes can accept it as a parameter and skip individual validation steps. This simplifies the process.
 
 Both logics, are demonstrated in the snippet below.
 
@@ -78,13 +79,13 @@ object TimeInterval:
     else Left(InvalidTimeInterval("start datetime not before end datetime"))
 ```
 
-In the remainder of the domain, it is noticeable that a `Viva` will contain a `VivaJury`, which must consist of at least two resources: a president and an advisor. Additionally, a `Viva` can be allocated to an `Agenda`, which serves as the input, or to be part of an validated schedule, which serves as the output. 
+In the remainder of the domain, it is noticeable that a `Viva` will contain a `VivaJury`, which must consist of at least two resources: a president and an advisor. Additionally, a `Viva` can be allocated to an `Agenda`, which serves as the input, or to be part of an validated schedule, which serves as the output.
 
 For the output, it's necessary to aggregate all the preferences for each `Viva` individually, as well as across all documents
 
 ### Domain Constraints
 
-A crucial step in the construction of domain is to guarantee that all domain created is correct. With this in mind, smart constructors were used whenever there is a possibility of error of creating the class, given the input parameter. 
+A crucial step in the construction of domain is to guarantee that all domain created is correct. With this in mind, smart constructors were used whenever there is a possibility of error of creating the class, given the input parameter.
 
 The logic mentioned earlier is demonstrated in the snippet below. Here, a companion object receives the parameters and creates the value, where it can be either a valid value or a domain error. Meanwhile, the `VivaJury` constructor is private to ensure that all constructions of juries came from the smart constructor
 
@@ -139,13 +140,13 @@ After a brief explanation of how we try to apply security to the domain, some of
 
 ## Algorithm
 
-The algorithm aims to schedule vivas using a First Come, First Served approach, which means scheduling each viva for the 
-earliest available time when all its required resources are free. Success means scheduling all vivas, while failure means 
+The algorithm aims to schedule vivas using a First Come, First Served approach, which means scheduling each viva for the
+earliest available time when all its required resources are free. Success means scheduling all vivas, while failure means
 some vivas couldn't be scheduled due to resource unavailability.
 
-An important aspect of this algorithm is to remember that scheduling a viva makes the corresponding time interval become 
-unavailable for its resources. To manage this logic, we utilize a hashmap where the ResourceId serves as the key, and 
-the list of availabilities serves as the value. Whenever a new viva is scheduled, the hashmap is rebuilt to reflect the 
+An important aspect of this algorithm is to remember that scheduling a viva makes the corresponding time interval become
+unavailable for its resources. To manage this logic, we utilize a hashmap where the ResourceId serves as the key, and
+the list of availabilities serves as the value. Whenever a new viva is scheduled, the hashmap is rebuilt to reflect the
 revised availabilities.
 
 The next image shows a graphical representation of the algorithm.
@@ -154,41 +155,41 @@ The next image shows a graphical representation of the algorithm.
 
 #### Calculate all interval intersections for viva resources
 
-In this phase of the algorithm, it is assumed that all resource availabilities are sorted. We begin by selecting two 
-members from the viva jury and proceed to compute all potential intervals where the viva duration can be accommodated. 
-These intervals are determined by identifying intersections between the chosen jury's schedules. Next, we compare these 
-resulting intersections with the availabilities of another member of the viva jury, repeating the process until all jury 
+In this phase of the algorithm, it is assumed that all resource availabilities are sorted. We begin by selecting two
+members from the viva jury and proceed to compute all potential intervals where the viva duration can be accommodated.
+These intervals are determined by identifying intersections between the chosen jury's schedules. Next, we compare these
+resulting intersections with the availabilities of another member of the viva jury, repeating the process until all jury
 members' availabilities have been considered.
 
-To mitigate the excessive number of comparisons between availabilities, the algorithm incorporates the following 
+To mitigate the excessive number of comparisons between availabilities, the algorithm incorporates the following
 efficiency rules:
 
-- Given that availabilities are ordered, if we compare availability A1 with B1 and find that B1 **ends before**, **at 
-the same time as**, **or after a period of time during which the viva duration doesn't fit**, we can infer that B1 
-will never intersect with A2 (the availability following A1 on the list).
-- Given the ordered nature of availabilities, when comparing availability A1 with B1, if B1 **ends after**, 
-**at the same the time as**, **or before a period of time during which the viva duration doesn't fit**, we can infer 
-that A1 will never intersect with B2 (the availability following B1 on the list).
-- When comparing with the availabilities of the last resource, the algorithm halts its search for further 
-intersections upon finding the first one.
+-   Given that availabilities are ordered, if we compare availability A1 with B1 and find that B1 **ends before**, **at
+    the same time as**, **or after a period of time during which the viva duration doesn't fit**, we can infer that B1
+    will never intersect with A2 (the availability following A1 on the list).
+-   Given the ordered nature of availabilities, when comparing availability A1 with B1, if B1 **ends after**,
+    **at the same the time as**, **or before a period of time during which the viva duration doesn't fit**, we can infer
+    that A1 will never intersect with B2 (the availability following B1 on the list).
+-   When comparing with the availabilities of the last resource, the algorithm halts its search for further
+    intersections upon finding the first one.
 
-Additionally, the calculation of preferences occurs dynamically during this process. Whenever two availabilities are 
-intersected, the resulting availability inherits a preference equal to the sum of the preferences from the source 
+Additionally, the calculation of preferences occurs dynamically during this process. Whenever two availabilities are
+intersected, the resulting availability inherits a preference equal to the sum of the preferences from the source
 availabilities.
 
-To help you grasp this important part of the algorithm, the images below show a step-by-step process for calculating 
+To help you grasp this important part of the algorithm, the images below show a step-by-step process for calculating
 possible viva schedule intervals. Keep in mind that the **vivas duration is 1h**.
 
-On the following image, the availabilities of two resources are shown. We start by comparing the earliest availability of 
-Resource 1 (highlighted in yellow) with the availabilities of Resource 2, also starting with its earliest slot 
+On the following image, the availabilities of two resources are shown. We start by comparing the earliest availability of
+Resource 1 (highlighted in yellow) with the availabilities of Resource 2, also starting with its earliest slot
 (marked in blue). The resulting intersection is depicted in green.
 
 ![](./imgs/algorithm-1.png)
 
-Before proceeding to evaluate the next availability of Resource 2, we halt consideration of the initial availability 
+Before proceeding to evaluate the next availability of Resource 2, we halt consideration of the initial availability
 from Resource 2, as it couldn't intersect with any subsequent availabilities of Resource 1.
-Following this, we advance the blue pointer to the next availability from Resource 2 and conduct the intersection, 
-resulting in the intersection show in green. 
+Following this, we advance the blue pointer to the next availability from Resource 2 and conduct the intersection,
+resulting in the intersection show in green.
 
 ![](./imgs/algorithm-2.png)
 
@@ -198,8 +199,7 @@ availability. By repeating the same logic of the last images we produce a new in
 
 ![](./imgs/algorithm-3.png)
 
-
-Finally, we acquire all the possible availability intersections between the two resources. Subsequently, we iterate this 
+Finally, we acquire all the possible availability intersections between the two resources. Subsequently, we iterate this
 process by comparing these resultant intersections with the availabilities of the subsequent viva jury resource.
 
 ![](./imgs/algorithm-4.png)
@@ -279,7 +279,7 @@ We began by testing the `SimpleTypes`, as they constitute the least complex comp
 > [!NOTE]
 > All the following generators make use of the `transformResultIntoGen` function. This function is responsible to convert a Result[T] into a Gen[T] when we create an instance using its smart constructor.
 
-***genResourceId***
+**_genResourceId_**
 
 This generator generates a new `ResourceId` that is unique among a given list of existing ResourceIds. It takes two parameters: isTeacher, a Boolean indicating if the resource is for a Teacher or External, and `rids`, a list of existing ResourceIds.
 
@@ -287,192 +287,197 @@ The function starts by setting a prefix based on the `isTeacher`. It then genera
 
 Next, it filters out any IDs that are already present in the provided list `rids`, resulting in `remainingIds`, which are the potential new ResourceIds that do not conflict with existing ones. Finally, the function uses a generator to randomly select one `ResourceId` from the `remainingIds`.
 
-***genResourceName***
+**_genResourceName_**
 
 This generator generates a random `ResourceName`. It starts by choosing a random length for the name within a specified range (`RESOURCE_NAME_LENGTH_MIN` to `RESOURCE_NAME_LENGTH_MAX`). Then, it generates a list of lowercase alphabetic characters of that length.
 
-***getAvailabilityAgendaPreference***
+**_getAvailabilityAgendaPreference_**
 
 This generator generates an `AvailabilityAgendaPreference` by first selecting a random preference value within a specified range (`AVAILABILITY_AGENDA_PREFERENCE_MIN` to `AVAILABILITY_AGENDA_PREFERENCE_MAX`). Then, it uses a conversion function to transform this value into an AvailabilityAgendaPreference object, handling any potential domain errors.
 
-***genVivaTitle***
+**_genVivaTitle_**
 
 This generator generates a new `VivaTitle` that is unique among a given list of existing VivaTitles. It starts by generating all possible titles within a predefined range (`VIVA_TITLE_NUM_MIN` to `VIVA_TITLE_NUM_MAX`). These generated titles are converted to `VivaTitle` objects using `VivaTitle.from` and collected into `allPossibleTitles`.
 
 Next, it filters out any titles that are already present in the provided list `vtl`, resulting in `remainingTitles`, which are the potential new VivaTitles that do not conflict with existing ones. Finally, it uses a generator to randomly select one `VivaTitle` from the `remainingTitles`.
 
-***genVivaStudent***
+**_genVivaStudent_**
 
 This generator generates a new `VivaStudent` that is unique among a given list of existing VivaStudents. It starts by generating all possible students within a predefined range (`VIVA_STUDENT_NUM_MIN` to `VIVA_STUDENT_NUM_MAX`). These generated students are converted to `VivaStudent` objects using `VivaStudent.from` and collected into `allPossibleStudents`.
 
 Next, it filters out any students that are already present in the provided list `vsl`, resulting in `remainingStudents`, which are the potential new VivaStudents that do not conflict with existing ones. Finally, it uses a generator to randomly select one `VivaStudent` from the `remainingStudents`.
 
-***genDuration***
+**_genDuration_**
 
 This generator generates a `VivaDuration`, representing the duration of a viva session. It does so by randomly selecting values for hours, minutes, and seconds within their respective valid ranges (0-23 for hours, 0-59 for minutes and seconds). However, if both hours and minutes are zero, it ensures that the seconds are between 1 and 59 **to avoid a duration of zero**. The selected values are then formatted into a string representing the duration (`hh:mm:ss`), and finally transformed into a VivaDuration object.
 
-***genDurationWithCeiling***
+**_genDurationWithCeiling_**
 
 This generator generates a `VivaDuration` with a ceiling limit specified by the received parameter. It starts by determining the maximum possible duration in seconds based on the ceiling. Then, it randomly selects values for hours, minutes, and seconds within their respective valid ranges, **ensuring that the total duration does not exceed the ceiling**. The selected values are then formatted into a string representing the duration (`hh:mm:ss`) and transformed into a `VivaDuration` object.
 
-***getAvailabilityAgendaPreference***
+**_getAvailabilityAgendaPreference_**
 
 This generator is responsible to generates a valid `AvailabilityAgendaPreference`. For that, it will generate a random value that obeys to the range (`AVAILABILITY_AGENDA_PREFERENCE_MIN`, `AVAILABILITY_AGENDA_PREFERENCE_MAX`) limits and it creates the type which is granted to be correct in terms of domain rules.
 
+**_genGlobalIntervalTime_**
 
-***genGlobalIntervalTime***
-
-This is the generator responsible to generate a valid global time, in other words, a random interval with a random duration. In order to do that, it begins with generating a duration with a random value. After that, it chooses a random `LocalDateTime` as the start of the interval, where the range are (`LocalDateTime.MIN.toEpochSecond(ZoneOffset.UTC)`, `LocalDateTime.MAX.toEpochSecond(ZoneOffset.UTC) - duration.toSeconds`). The end is then determined by adding to the start `LocalDateTime` the duration value. 
+This is the generator responsible to generate a valid global time, in other words, a random interval with a random duration. In order to do that, it begins with generating a duration with a random value. After that, it chooses a random `LocalDateTime` as the start of the interval, where the range are (`LocalDateTime.MIN.toEpochSecond(ZoneOffset.UTC)`, `LocalDateTime.MAX.toEpochSecond(ZoneOffset.UTC) - duration.toSeconds`). The end is then determined by adding to the start `LocalDateTime` the duration value.
 
 Although, there is a specification of this generator, where it takes a duration as parameter and the task is only to choose a random interval with the given duration.
 
-***genVivaIntervalTimeOf***
+**_genVivaIntervalTimeOf_**
 
 This generator takes as parameter one `TimeInterval` and a `duration`, and is tasked to generate a random `TimeInterval` that respects the limit of the interval, being inside, as also the duration given. The objective of this generator is to generate a random `TimeInterval` that it will be associated to a agenda viva, complying with the rules imposed.
 
-***genAvailabilities***
+**_genAvailabilities_**
 
 The objective of this generator is to take as parameters a list of `TimeIntervals` and with that generate a list of `AvailabilityAgenda`. This last type requires a preference associated with a `TimeInterval`. So, this generator it will generate a list with the exact number of the intervals received of `AvailabilityAgendaPreference` and it will do "pairs" of it creating the new type.
 
-***genIntervalsNotOverlapped***
+**_genIntervalsNotOverlapped_**
 
-This is a generator that is focuses on generating a list of random  `TimeIntervals` that don't overlap with the given list of `TimeIntervals`, as well as the new ones that are being created. So, the goal behind this generator, is to generate an extra N number of intervals that are limited by the range(`EXTRA_AVAILABILITIES_MIN`, `EXTRA_AVAILABILITIES_MAX`) that it will be added to the availabilities of the resource. To ensure consistency within the intervals, we only append a `TimeInterval` to the return list if it doesn't overlap with existing intervals. Consequently, the result may be an empty list, which is considered preferable to risking an infinite loop in cases where the limits are too tight and the probability of having interceptions are higher.
+This is a generator that is focuses on generating a list of random `TimeIntervals` that don't overlap with the given list of `TimeIntervals`, as well as the new ones that are being created. So, the goal behind this generator, is to generate an extra N number of intervals that are limited by the range(`EXTRA_AVAILABILITIES_MIN`, `EXTRA_AVAILABILITIES_MAX`) that it will be added to the availabilities of the resource. To ensure consistency within the intervals, we only append a `TimeInterval` to the return list if it doesn't overlap with existing intervals. Consequently, the result may be an empty list, which is considered preferable to risking an infinite loop in cases where the limits are too tight and the probability of having interceptions are higher.
 
-***genExternal and genTeacher***
+**_genRandomlyLargerIntervals_**
+
+This generator aims to take a TimeInterval and tries to extend it in a random manner, to avoid always associating the viva schedule with the exact value of availability and to create more "valid randomness". The logic is that the resource must have availability from one time to another, and here we try to add more time on the sides, always comparing with the existing list of already scheduled intervals to avoid overlapping.
+
+**_genExternal and genTeacher_**
 
 With the necessity of creating resources it was created a generator of `Teachers` and `Externals`. This is a more complex generator in order that uses another generators, like : `genResourceId`, `genResourceName`, `genAvailabilities`, `generateIntervalsNotOverlapped`. With the result of each inner generator it's possible to generate a resource type.
 
 ### Resource allocation
 
-The validity of vivas depends on the availability of at least one interval where all necessary resources can be accessed 
-for the duration of the viva. Each viva necessitates such an interval, making it crucial that intervals intersecting with 
-those of other vivas can't share resources; after all, one individual cannot be present in two vivas simultaneously. By 
-ensuring these conditions are met, we can confidently assert the validity of the set of vivas for a given agenda, 
+The validity of vivas depends on the availability of at least one interval where all necessary resources can be accessed
+for the duration of the viva. Each viva necessitates such an interval, making it crucial that intervals intersecting with
+those of other vivas can't share resources; after all, one individual cannot be present in two vivas simultaneously. By
+ensuring these conditions are met, we can confidently assert the validity of the set of vivas for a given agenda,
 guaranteeing the presence of at least one suitable interval for each viva for scheduling.
 
-The purpose of resource allocation is to generate a valid distribution of resources for a predefined set of intervals 
-during which the vivas will take place, adhering to the conditions stated above. Initially, we determine the number of 
-vivas for a given agenda. Subsequently, we create an equal number of time intervals within a global interval. These 
+The purpose of resource allocation is to generate a valid distribution of resources for a predefined set of intervals
+during which the vivas will take place, adhering to the conditions stated above. Initially, we determine the number of
+vivas for a given agenda. Subsequently, we create an equal number of time intervals within a global interval. These
 intervals signify the predetermined time slots for which each viva will occur.
 
-For instance, if we were tasked with scheduling 3 vivas, a potential arrangement of intervals might resemble the following 
+For instance, if we were tasked with scheduling 3 vivas, a potential arrangement of intervals might resemble the following
 (see image below). Each interval corresponds to the time slot designated for each viva:
 
 ![img.png](imgs/viva-time-intervals.png)
 
-Once we have established the intervals for each viva (v1, v2, and v3), we need to allocate a set of resources ensuring 
-that the resources allocated to v1 and v2 do not overlap due to their intersecting time intervals. Conversely, since the 
-time interval for v3 does not intersect with those of the other vivas, we have the flexibility to allocate its resources 
+Once we have established the intervals for each viva (v1, v2, and v3), we need to allocate a set of resources ensuring
+that the resources allocated to v1 and v2 do not overlap due to their intersecting time intervals. Conversely, since the
+time interval for v3 does not intersect with those of the other vivas, we have the flexibility to allocate its resources
 without constraints.
 
-The algorithm illustrated in the following image facilitates valid resource allocation within predefined viva intervals. It 
-initiates by generating a resource list adhering to certain criteria, such as ensuring a minimum number of teachers and 
-externals. Subsequently, it iterates through each interval, computing the list of eligible resources for that interval. 
-These eligible resources encompass those not already assigned to intersecting intervals. If this list proves insufficient 
-to form a viva jury, for instance, lacking at least two teachers, the algorithm dynamically generates new resources to 
-supplement the available pool, maintaining validity. Finally, the resources are allocated to the viva, and the algorithm 
+The algorithm illustrated in the following image facilitates valid resource allocation within predefined viva intervals. It
+initiates by generating a resource list adhering to certain criteria, such as ensuring a minimum number of teachers and
+externals. Subsequently, it iterates through each interval, computing the list of eligible resources for that interval.
+These eligible resources encompass those not already assigned to intersecting intervals. If this list proves insufficient
+to form a viva jury, for instance, lacking at least two teachers, the algorithm dynamically generates new resources to
+supplement the available pool, maintaining validity. Finally, the resources are allocated to the viva, and the algorithm
 proceeds to the next interval.
 
 ![img.png](imgs/pbt-algorithm.png)
 
-Allocating resources essentially involves assigning each resource a single availability slot, which corresponds to the time 
-when the viva will take place. Following allocation, we generate additional availabilities, ensuring they do not intersect 
-with each other. This process guarantees the validity of the resource allocation, as each resource possesses at least one 
+Allocating resources essentially involves assigning each resource a single availability slot, which corresponds to the time
+when the viva will take place. Following allocation, we generate additional availabilities, ensuring they do not intersect with each other. This process guarantees the validity of the resource allocation, as each resource possesses at least one
 availability slot that aligns with the viva's scheduling requirements.
 
 ## Properties
 
-***Generated ResourceId must not exist in the list of existing ResourceIds***
+**_Generated ResourceId must not exist in the list of existing ResourceIds_**
 
 This property verifies that when the `genResourceId` function is called, the generated `ResourceId` does not exist in a list of existing IDs. It starts by generating a list of Int from 1 to `NUMBER_OF_RESOURCES_TO_GENERATE` and converting them into `ResourceId` objects.
 
 Then, it verifies that for all generated ResourceIds using `genResourceId`, none of them exist in the existing list. This ensures that the generated ResourceIds are unique within a provided list.
 
-***ResourceName must be valid***
+**_ResourceName must be valid_**
 
 This property ensures that the generated `ResourceName` instances are valid, meaning their lengths fall within the specified range. It utilizes the `genResourceName` generator to produce random `ResourceName` instances. Then, it verifies that the length of each generated `ResourceName` falls within the acceptable range defined by `RESOURCE_NAME_LENGTH_MIN` and `RESOURCE_NAME_LENGTH_MAX`.
 
-***AvailabilityAgendaPreference must be valid***
+**_AvailabilityAgendaPreference must be valid_**
 
 This property ensures the validity of generated `AvailabilityAgendaPreference` instances by verifying that their integer representations fall within the specified range. It utilizes the `getAvailabilityAgendaPreference` generator to produce random `AvailabilityAgendaPreference` instances. Then, it checks whether the integer representation of each generated preference (`aap.toString.toInt`) is within the acceptable range defined by `AVAILABILITY_AGENDA_PREFERENCE_MIN` and `AVAILABILITY_AGENDA_PREFERENCE_MAX`.
 
-***Generated VivaTitle must not exist in the list of existing VivaTitles***
-
+**_Generated VivaTitle must not exist in the list of existing VivaTitles_**
 
 This property verifies that when the `genVivaTitle` function is called, the generated `VivaTitle` does not exist in a list of existing titles. It starts by generating a list of Int from 1 to `NUMBER_OF_VIVA_TITLES_TO_GENERATE` and converting them into `VivaTitle` objects.
 
 Then, it verifies that for all generated VivaTitles using `genVivaTitle`, none of them exist in the existing list. This ensures that the generated VivaTitles are unique within a provided list.
 
-***Generated VivaStudent must not exist in the list of existing VivaStudents***
+**_Generated VivaStudent must not exist in the list of existing VivaStudents_**
 
 This property verifies that when the `genVivaStudent` function is called, the generated `VivaStudent` does not exist in a list of existing students. It starts by generating a list of Int from 1 to `NUMBER_OF_VIVA_STUDENTS_TO_GENERATE` and converting them into `VivaStudent` objects.
 
 Then, it verifies that for all generated VivaStudents using `genVivaStudent`, none of them exist in the existing list. This ensures that the generated VivaStudents are unique within a provided list.
 
-***VivaDuration with ceiling must be less than or equal to VivaDuration***
+**_VivaDuration with ceiling must be less than or equal to VivaDuration_**
 
 This property ensures that a `VivaDuration` instance generated with a ceiling is less than or equal to the passed by parameter `VivaDuration`.
 
 It begins by generating an instance of `VivaDuration` and a `VivaDuration` with ceiling passing the first one by parameter. Then, it checks whether the duration represented by `duration` is greater than or equal to the duration represented by `durationWithCeiling`. This comparison is done based on the total number of seconds in each duration.
 
-***External must have the obligate availabilities plus some extras (if case) and cannot overlap***
+**_External must have the obligate availabilities plus some extras (if case) and cannot overlap_**
 
 The goal of this property is to guarantee that all generated `Resources` are correct. This means to enure that the generated resource is consistent with having the given number of availabilities passed as parameter and also having some extras if applicable. However, it can happen that the extra availabilities are missing due to the internal logic of the generator, so the comparison is `obligateAvailabilities <= newTotalAvailabilities` to validates all cases. Also, all availabilities, mandatory and extra, cannot overlap.
 
-***Availabilities are generated respecting the time intervals given***
+**_Availabilities are generated respecting the time intervals given_**
 
 The objective of this property is to ensure that all the `Availabilities` are generated respecting the limits of the `TimeInterval` given. For that, it's generated a random interval first, and with that interval is called the generator that creates one `Availability` within the interval passed as parameter. With the result is verified that the list of generated intervals are really respecting the limits.
 
-***Vivas time intervals are correctly generated respecting the limits of the time interval given***
+**_Vivas time intervals are correctly generated respecting the limits of the time interval given_**
 
 This property ensures that the `TimeIntervals` generated by the generator adhere to both the specified duration and the interval constraints given as parameters, ensuring that the generated interval is within the specified limits.
 
-***Size of allocated resources must be equal to the num of required resources***
+**_Size of allocated resources must be equal to the num of required resources_**
 
 The goal of this property is to ensure that `ResourcesAllocation` satisfies the amount of resources to allocate.
 
-***Size of generated (extra) resources must be greater or equal than the difference between the required and eligible***
+**_Size of generated (extra) resources must be greater or equal than the difference between the required and eligible_**
 
-During resource allocation, there is a possibility that the available pool may not fully meet the required amount of 
-resources. In such cases, additional resources may be generated during the allocation process. The goal of this property 
-is to verify if the actual number of generated resources is equal to the expected number of generated resources, which is 
+During resource allocation, there is a possibility that the available pool may not fully meet the required amount of
+resources. In such cases, additional resources may be generated during the allocation process. The goal of this property
+is to verify if the actual number of generated resources is equal to the expected number of generated resources, which is
 the difference between the required and eligible.
 
-***Generated (extra) resources indexes must be the subsequent to the available resources indexes***
+**_Generated (extra) resources indexes must be the subsequent to the available resources indexes_**
 
-This property ensures that newly generated resources are assigned sequential indexes following the existing resources. For 
+This property ensures that newly generated resources are assigned sequential indexes following the existing resources. For
 instance, if initially only resources T1 and T2 are available, subsequent resources would be indexed as T3, T4, and so forth.
 
-***Overlapping intervals cannot have coincident resources***
+**_Overlapping intervals cannot have coincident resources_**
 
-When scheduling resources for different intervals, it's crucial to ensure that resources assigned to overlapping intervals 
-do not coincide. This prevents conflicts where a single resource is expected to serve multiple intervals simultaneously, 
+When scheduling resources for different intervals, it's crucial to ensure that resources assigned to overlapping intervals
+do not coincide. This prevents conflicts where a single resource is expected to serve multiple intervals simultaneously,
 which would lead to an invalid agenda.
 
-***Non repetition of resources within a single interval***
+**_Non repetition of resources within a single interval_**
 
 Given that one element of the jury can only occupy one role, this property ensures that the generated allocation does not
 contain duplicated resources.
 
-***Each schedule viva's info must always be equals to each corresponding agenda viva's info***
+**_Each schedule viva's info must always be equals to each corresponding agenda viva's info_**
 
 This property is focused on verifying that the scheduled vivas given by the execution of the algorithm over a agenda randomly generated contains the correct viva's information. In order to do this verification, it's necessary to match the schedule viva with the agenda viva by the title, given that they must be unique in all vivas. With the correspondence made, it's compared if the `StudentName` is the same, also if the `VivaJury` has the exact same resources and in the same roles.
 
-***The number of scheduled vivas must be equals to the agenda's vivas***
+**_The number of scheduled vivas must be equals to the agenda's vivas_**
 
 This property is focused on the result of the algorithm's execution, where the scope is to ensure that the number of vivas is not alter during the execution.
 
-***Schedule total preference must always be equals to the sum of all agenda viva's resource's preference***
+**_Schedule total preference must always be equals to the sum of all agenda viva's resource's preference_**
 
 This property ensures that after running the algorithm, the `TotalSchedulePreference` reflects the sum of the `AgendaPreference` values of all resources in the viva agenda. To achieve this, we compare each scheduled viva with its corresponding agenda viva. Then, it's analyzed the resource availabilities to identify the intersecting one with the scheduled viva's interval and sum the value values.
 
-***Schedule total preference must always be equals to the sum of each scheduled viva's preference***
+**_Schedule total preference must always be equals to the sum of each scheduled viva's preference_**
 
-In complement with the property cited before *"Schedule total preference must always be equals to the sum of all agenda viva's resource's preference"*, is necessary to guarantee that the sum of the already schedule viva's preferences generated complies with the total preference.
+In complement with the property cited before _"Schedule total preference must always be equals to the sum of all agenda viva's resource's preference"_, is necessary to guarantee that the sum of the already schedule viva's preferences generated complies with the total preference.
 
-***Each viva's schedule duration is equal to the agenda's viva duration***
+**_Each viva's schedule duration is equal to the agenda's viva duration_**
 
 This is also a property that is ran against a result given by the execution of the algorithm, and is fundamental to ensure that all scheduled viva's `TimeInterval` has the duration of the agenda's viva duration registered on the input.
+
+**_The schedule's vivas resource cannot overlap with another schedule viva_**
+
+This property aims to guarantee that the output produced by the algorithm supports a valid schedule. In other words, we need to ensure that there aren't any viva's that overlaps in time that share common resources
 
 ## Observations
 
@@ -481,7 +486,7 @@ Currently, it's difficult to ensure that all properties focused on evaluating th
 However, to verify this, a temporary property, shown bellow, it was implemented to print whether the scheduling was generated correctly or not. The results suggest that the majority of the agendas are indeed correctly scheduled. Nevertheless, with the implementation of MS3 algorithm it's expected that all properties pass.
 
 ```scala
-  
+
   property("Temporary property") =
     forAll(genAgenda):
       agenda => {
