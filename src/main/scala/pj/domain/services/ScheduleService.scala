@@ -1,7 +1,7 @@
 package pj.domain.services
 
-import pj.domain.{AvailabilityAgenda, AvailabilitySchedule, Interval, Result, TimeInterval, VivaJury}
-import pj.domain.SimpleTypes.{AvailabilityAgendaPreference, IntervalDateTime, ResourceId, SchedulePreference, VivaDuration}
+import pj.domain.{AvailabilityAgenda, AvailabilitySchedule, DomainError, Interval, Resource, Result, TimeInterval, Viva, VivaJury}
+import pj.domain.SimpleTypes.{AvailabilityAgendaPreference, IntervalDateTime, ResourceId, SchedulePreference, VivaDuration, VivaTitle}
 import pj.domain.DomainError.*
 import pj.domain.services.IntervalService.*
 import pj.domain.services.ListService.sortList
@@ -13,9 +13,9 @@ object ScheduleService:
   /**
    * Finds all the possible intersections between two lists of availabilities
    *
-   * @param a a list of availabilities
-   * @param b a list of availabilities
-   * @param d the vivas duration
+   * @param a    a list of availabilities
+   * @param b    a list of availabilities
+   * @param d    the vivas duration
    * @param last flag that indicates if it's the last list, meaning that there is no need to calculate intersections after
    *             finding the first one
    * @return list of all intersections between two lists of availabilities
@@ -28,8 +28,8 @@ object ScheduleService:
      * appending the possible intersection to acc1 and dropping the 'h' from the acc2 if this can't be intersected with
      * the following fold elements
      *
-     * @param e the fold element
-     * @param h the element to intersect with 'e'
+     * @param e    the fold element
+     * @param h    the element to intersect with 'e'
      * @param acc1 list of intersections
      * @param acc2 list of elements to intersect with
      * @return the transformed 'acc1' and 'acc2'
@@ -77,7 +77,7 @@ object ScheduleService:
     /**
      * Transforms the fold accumulators along the calculation of intersections between the 'e' and 'acc2' elements
      *
-     * @param e the element that is being intersected with the 'acc2' elements
+     * @param e    the element that is being intersected with the 'acc2' elements
      * @param acc1 the list of found intersections between 'e' and 'acc2' elements
      * @param acc2 the list of elements to be intersected with 'e'
      * @return the transformed fold accumulators
@@ -92,7 +92,7 @@ object ScheduleService:
         case h :: t =>
           if (break(e, h)) iter(e, h, acc1, acc2) // finds the intersections and breaks the loop
           else // recursive call
-            val iterOutput = iter(e, h, acc1, acc2)  
+            val iterOutput = iter(e, h, acc1, acc2)
             loop(e, iterOutput._1, iterOutput._2)
         case _ => (acc1, acc2)
 
@@ -114,11 +114,11 @@ object ScheduleService:
    * @return all possible availabilities for which a viva can occur
    */
   @tailrec
-  private def intersectionsRecursive(a: List[List[AvailabilitySchedule]], i: List[AvailabilitySchedule],
-                                     d: VivaDuration): List[AvailabilitySchedule] =
+  def findAvailabilitiesForViva(a: List[List[AvailabilitySchedule]], i: List[AvailabilitySchedule],
+                                d: VivaDuration): List[AvailabilitySchedule] =
     a match
       case h :: Nil => intersections(i, h, d, true) // true is used to notify that it's the last list
-      case h :: t => intersectionsRecursive(t, intersections(i, h, d, false), d)
+      case h :: t => findAvailabilitiesForViva(t, intersections(i, h, d, false), d)
       case _ => i
 
   /**
@@ -127,27 +127,10 @@ object ScheduleService:
    * @param a the AvailabilityAgenda
    * @return the AvailabilitySchedule
    */
-  private def parseAvailabilityAgenda(a: AvailabilityAgenda) = AvailabilitySchedule(a.timeInterval, a.preference.to())
+  def parseAvailabilityAgenda(a: AvailabilityAgenda): AvailabilitySchedule = AvailabilitySchedule(a.timeInterval, a.preference.to())
 
-  /**
-   * Finds the earliest time interval for which a viva can occur
-   *
-   * @param a all availabilities of the viva's resources
-   * @param d the vivas duration
-   * @return a possible time interval for which the viva can occur
-   */
-  def scheduleViva(a: List[List[AvailabilityAgenda]], d: VivaDuration): Result[AvailabilitySchedule] =
-    val availabilities = a.map(a => a.map(a => parseAvailabilityAgenda(a)))
 
-    val intersections = availabilities.headOption match
-      case Some(x) => Right(intersectionsRecursive(availabilities.drop(1), x, d))
-      case _ => Left(ImpossibleSchedule)
-
-    intersections match
-      case Right(x) => x.headOption.fold(Left(ImpossibleSchedule))(i => Right(extractEarlierInterval(i, d)))
-      case _ => Left(ImpossibleSchedule)
-
-  private def extractEarlierInterval(as: AvailabilitySchedule, d: VivaDuration): AvailabilitySchedule =
+  def extractEarlierInterval(as: AvailabilitySchedule, d: VivaDuration): AvailabilitySchedule =
     val s = as.start
     val e = as.start.sum(d)
     val ti = for {
@@ -156,46 +139,3 @@ object ScheduleService:
     ti match
       case Right(i) => AvailabilitySchedule(i, as.preference)
       case Left(e) => as
-
-  private def buildAvailabilityAgenda(idt1: IntervalDateTime, idt2: IntervalDateTime,
-                                      sp: AvailabilityAgendaPreference): Result[AvailabilityAgenda] =
-
-    TimeInterval.from(idt1, idt2).fold(e => Left(InvalidTimeInterval("Invalid Time Interval")),
-      i => Right(AvailabilityAgenda(i, sp)))
-
-  private def removeTimeIntervalFromInterval(i: AvailabilityAgenda, itr: Interval, duration: VivaDuration): List[AvailabilityAgenda] =
-    (itr.start.isAfter(i.start), itr.end.isBefore(i.end)) match
-      case (true, true) =>
-        val x = for {
-          ti1 <- buildAvailabilityAgenda(i.start, itr.start, i.preference)
-          ti2 <- buildAvailabilityAgenda(itr.end, i.end, i.preference)
-        } yield List(ti1, ti2)
-        x.fold(e => List(), l => l.filter(a => duration.fitsInto(a.start, a.end)))
-      case (true, false) =>
-        buildAvailabilityAgenda(i.start, itr.start, i.preference).fold(e => List(), a => List(a)
-          .filter(a => duration.fitsInto(a.start, a.end)))
-      case (false, true) =>
-        buildAvailabilityAgenda(itr.end, i.end, i.preference).fold(e => List(), a => List(a)
-          .filter(a => duration.fitsInto(a.start, a.end)))
-      case _ => List()
-
-  /**
-   * Rebuilds the availabilities map with the updated availabilities
-   *
-   * @param i the interval where a viva will take place
-   * @param hm the previous map version
-   * @param duration the vivas duration
-   * @return the rebuilt map
-   */
-  def rebuildAvailabilitiesMap(i: Interval, jury: VivaJury, hm: Map[ResourceId, List[AvailabilityAgenda]], duration: VivaDuration): Map[ResourceId, List[AvailabilityAgenda]] =
-    hm.flatten((r, a) => Map(r -> a.foldLeft(List[AvailabilityAgenda]())((acc, e) => {
-      val intervalIsNotEligible = !IntervalService.contains(e, i) && !IntervalService.finishedBy(e, i) && !IntervalService.equals(e, i) &&
-        !IntervalService.startedBy(e, i)
-
-      val resourceIsNotEligible = !(jury.president :: jury.advisor :: jury.coAdvisors ::: jury.supervisors).exists(re => re.rId.equals(r))
-
-      if (intervalIsNotEligible || resourceIsNotEligible)
-        acc ::: List(e)
-      else
-        sortList(removeTimeIntervalFromInterval(e, i, duration) ::: acc)
-    }))).toMap
