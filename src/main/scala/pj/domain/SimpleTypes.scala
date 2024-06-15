@@ -72,6 +72,8 @@ object SimpleTypes:
       @targetName("AvailabilityPreferencePlus")
       def +(a: AvailabilityAgendaPreference): SchedulePreference = a + A
       def to(): SchedulePreference = A
+      @targetName("AvailabilityPreferenceHigher")
+      def >(a: AvailabilityAgendaPreference): Boolean = A > a
 
   opaque type VivaTitle = String
 

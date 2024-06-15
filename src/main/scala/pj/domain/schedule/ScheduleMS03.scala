@@ -5,9 +5,9 @@ import pj.domain.services.IntervalService
 import pj.domain.services.IntervalService.isInnerInterval
 import pj.domain.services.ListService.sequence
 import pj.domain.services.ResourcesService.vivaJuryToResourceIdList
-import pj.domain.services.ScheduleService.{addVivasToGroups, mergeGroups, vivasThatHasDirectDependencies}
+import pj.domain.services.ScheduleService.{addVivasToGroups, mergeGroups, parseAvailabilityAgenda, vivasThatHasDirectDependencies}
 import pj.domain.xml.{DomainToXML, XMLToDomain}
-import pj.domain.{Agenda, DomainError, Result, ScheduleViva, TimeInterval, Viva, Schedule as ScheduleDomain}
+import pj.domain.{Agenda, AvailabilityAgenda, AvailabilitySchedule, DomainError, Result, ScheduleViva, TimeInterval, Viva, Schedule as ScheduleDomain}
 
 import scala.annotation.tailrec
 import scala.xml.Elem
@@ -42,7 +42,7 @@ object ScheduleMS03 extends Schedule:
     val (dependentGroupVivas, independentVivas) = createSubGroupsOfVivas(agenda.vivas)
 
     // gets the schedule for all independent vivas
-    val independentOptimizedScheduleVivas = optimizeIndependentVivas(independentVivas)
+    //val independentOptimizedScheduleVivas = optimizeIndependentVivas(independentVivas)
 
     ???
 
@@ -103,9 +103,17 @@ object ScheduleMS03 extends Schedule:
    * @param vivas list of independent vivas
    * @return list of ScheduleViva
    */
-  def optimizeIndependentVivas(vivas: Set[Viva]): List[ScheduleViva] =
-    ???
+  def optimizeIndependentVivas(vivas: List[(Viva, List[AvailabilityAgenda])]): List[ScheduleViva] =
+    vivas.foldLeft(List.empty[ScheduleViva]) { (acc, e) =>
+      val (viva, availabilitiesList) = e
 
+      availabilitiesList.sortWith((a, b) => a.preference > b.preference).headOption match
+        case Some(availability) =>
+          val availabilitySchedule = AvailabilitySchedule(availability.timeInterval, availability.preference.to())
+          acc ::: List(ScheduleViva(viva, availabilitySchedule))
+        case None =>
+          acc
+    }
 
   /**
    * Finds disputed intervals for each Viva based on given time intervals
