@@ -1,10 +1,11 @@
 package pj.domain.services
 
-import pj.domain.{AvailabilityAgenda, AvailabilitySchedule, DomainError, Interval, Resource, Result, TimeInterval, Viva, VivaJury}
+import pj.domain.{Agenda, AvailabilityAgenda, AvailabilitySchedule, DomainError, Interval, Resource, Result, TimeInterval, Viva, VivaJury}
 import pj.domain.SimpleTypes.{AvailabilityAgendaPreference, IntervalDateTime, ResourceId, SchedulePreference, VivaDuration, VivaTitle}
 import pj.domain.DomainError.*
 import pj.domain.services.IntervalService.*
 import pj.domain.services.ListService.sortList
+import pj.domain.services.ResourcesService.{vivaJuryToResourceIdList, vivaJuryToResourceList}
 
 import scala.annotation.tailrec
 
@@ -139,3 +140,133 @@ object ScheduleService:
     ti match
       case Right(i) => AvailabilitySchedule(i, as.preference)
       case Left(e) => as
+
+  /**
+   * Finds all the vivas that has a direct resource dependency with the received viva.
+   *
+   * @param targetViva the target viva
+   * @param totalVivas the total vivas to compared
+   * @return vivas that has direct resource dependency
+   */
+  private def vivasThatHasDirectDependencies(targetViva: Viva, totalVivas: Set[Viva]): Set[Viva] =
+    val targetResources = vivaJuryToResourceList(targetViva.jury)
+
+    totalVivas.foldLeft(Set[Viva]()) { (acc, foldViva) =>
+      val foldResources = vivaJuryToResourceList(foldViva.jury)
+
+      if targetResources.exists(tr => foldResources.contains(tr))
+      then acc + foldViva
+      else acc
+    }
+
+  /**
+   * Creates the groups to the vivas that is necessary and adds them to the total list of groups.
+   *
+   * @param groupList  the actual group list
+   * @param vivasToAdd the groups to create
+   * @return the list of groups updated
+   */
+  private def addVivasToGroups(groupList: List[(Set[Viva], Set[ResourceId])], vivasToAdd: Set[Viva]): List[(Set[Viva], Set[ResourceId])] =
+    vivasToAdd.foldLeft(groupList) { (groupAcc, vivaToAdd) =>
+      getGroupOfViva(groupAcc, vivaToAdd) match
+        // if the viva not exists in the group
+        case (set1, set2) if set1.isEmpty && set2.isEmpty =>
+          (Set(vivaToAdd), vivaJuryToResourceIdList(vivaToAdd.jury).toSet) :: groupAcc
+        // if the viva already belongs to a group
+        case (vivaSet, resourceSet) =>
+          (vivaSet + vivaToAdd, resourceSet ++ vivaJuryToResourceIdList(vivaToAdd.jury).toSet) :: groupAcc.filter(g => g._1 != vivaSet)
+    }
+
+  /**
+   * Gets the group of the respective viva
+   *
+   * @param groupList  the group list
+   * @param targetViva the viva to be searched
+   * @return the information about the group
+   */
+  private def getGroupOfViva(groupList: List[(Set[Viva], Set[ResourceId])], targetViva: Viva): (Set[Viva], Set[ResourceId]) =
+    groupList.find(r => r._1.contains(targetViva)) match
+      case Some(x) => x
+      case _ => (Set(), Set())
+
+  /**
+   * Returns the list of groups with the new merged group.
+   * The logic behind the merge is to join the target viva with the vivas that has a direct dependency, but also with
+   * the vivas that the direct vivas depends, e.g., if the target viva is V1 and the direct dependent viva is V2,
+   * and V2 has a group with V3, what will happen is that we are going to merge all in
+   * one group -> [V1, V2, V3], even with V1 not being directly dependent of V3.
+   *
+   * @param groupList   the actual groups
+   * @param directVivas vivas that has a direct dependency
+   * @param targetViva  the target viva
+   * @return merged updated group
+   */
+  private def mergeGroups(groupList: List[(Set[Viva], Set[ResourceId])],
+                          directVivas: Set[Viva],
+                          targetViva: Viva,
+                          targetResources: Set[ResourceId],
+                         ): List[(Set[Viva], Set[ResourceId])] =
+
+    // obtain the new group to add to
+    val (newGroup, updatedListOfGroups) = directVivas.foldLeft(((Set[Viva](targetViva), targetResources), groupList)):
+      (acc, directViva) =>
+        val ((mergedVivas, mergedResources), updatedGroupList) = acc
+
+        val directVivaGroup = getGroupOfViva(updatedGroupList, directViva)
+
+        ((directVivaGroup._1 ++ mergedVivas, directVivaGroup._2 ++ mergedResources),
+          updatedGroupList.filter(g => g._1 != directVivaGroup._1))
+
+    newGroup :: updatedListOfGroups
+
+  /**
+   * Given a agenda returns all the vivas divided by dependency groups.
+   * One group represents a list of vivas that has dependency, e.g., V1 has shared resources with V2, and by it's turn
+   * has dependency with V3, so [V1, V2, V3] is one group.
+   *
+   * @param agenda agenda containing the vivas
+   * @return list where each entry represents a group of vivas that has resource dependencies between them. Each entry
+   *         inside of one group has the viva and the time intervals where it can occur.
+   *
+   */
+  def createSubGroupsOfVivas(agenda: Agenda): List[List[(Viva, List[TimeInterval])]] =
+    val (groupAcc, vivasWithDependencies, vivasIndependent) = agenda.vivas.foldLeft(
+      (
+        List.empty[(Set[Viva], Set[ResourceId])],
+        Set.empty[VivaTitle],
+        Set.empty[VivaTitle]
+      )
+    ) { (acc, viva) =>
+      val (groupList, vivasThatHasGroup, vivasThatAreIndependent) = acc
+
+      // find the vivas that have direct resource dependencies
+      val directVivas = vivasThatHasDirectDependencies(viva, agenda.vivas.toSet)
+
+      directVivas match
+        // case -> no direct dependencies, viva is independent
+        case set if set.isEmpty =>
+          (groupList, vivasThatHasGroup, vivasThatAreIndependent + viva.title)
+
+        // case -> the vivas has direct dependencies
+        case directVivas =>
+          // filter direct vivas that haven't been grouped yet
+          val directVivasWithoutGroup = directVivas.filter(v => !vivasThatHasGroup.contains(v.title))
+
+          // include the current viva if it hasn't been grouped yet
+          val allVivasToGroup = if (!vivasThatHasGroup.contains(viva.title)) directVivasWithoutGroup + viva else directVivasWithoutGroup
+
+          // add vivas to groups
+          val updatedGroups = groupList ::: addVivasToGroups(groupList, directVivasWithoutGroup)
+
+          // update vivasThatHasGroup
+          val newVivasThatHasGroup = allVivasToGroup.foldLeft(vivasThatHasGroup) { (acc, newViva) =>
+            acc + newViva.title
+          }
+
+          // merge groups
+          val mergedGroups = mergeGroups(updatedGroups, directVivas, viva, vivaJuryToResourceIdList(viva.jury).toSet)
+
+          (mergedGroups, newVivasThatHasGroup, vivasThatAreIndependent)
+    }
+
+    ???
