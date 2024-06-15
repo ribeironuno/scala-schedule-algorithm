@@ -1,10 +1,8 @@
 package pj.domain.services
 
-import pj.domain.{AvailabilityAgenda, AvailabilitySchedule, DomainError, Interval, Resource, Result, TimeInterval, Viva, VivaJury}
-import pj.domain.SimpleTypes.{AvailabilityAgendaPreference, IntervalDateTime, ResourceId, SchedulePreference, VivaDuration, VivaTitle}
-import pj.domain.DomainError.*
+import pj.domain.SimpleTypes.{AvailabilityAgendaPreference, IntervalDateTime, SchedulePreference, VivaDuration}
 import pj.domain.services.IntervalService.*
-import pj.domain.services.ListService.sortList
+import pj.domain.*
 
 import scala.annotation.tailrec
 
