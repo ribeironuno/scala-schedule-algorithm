@@ -305,7 +305,6 @@ class ScheduleServiceVivaGroupsTest extends AnyFunSuiteLike:
         vivasDependencyGroup.contains(Set(viva5, viva6), Set(t7Id, t8Id, t9Id, e2Id))
 
 
-
     } yield cond1 && cond2
 
     result match

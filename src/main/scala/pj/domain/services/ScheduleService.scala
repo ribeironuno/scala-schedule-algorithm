@@ -86,7 +86,6 @@ object ScheduleService:
              acc2: List[AvailabilitySchedule]): (List[AvailabilitySchedule], List[AvailabilitySchedule]) =
 
       acc2 match
-        case _ if last && acc1.nonEmpty => (acc1, acc2) // if its the last list and has found at least one intersection
         case h :: Nil => iter(e, h, acc1, acc2)
         case h :: t =>
           if (break(e, h)) iter(e, h, acc1, acc2) // finds the intersections and breaks the loop
