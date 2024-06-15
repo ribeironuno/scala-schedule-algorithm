@@ -1,5 +1,11 @@
 package pj.domain.schedule
 
+import pj.domain.SimpleTypes.IntervalDateTime
+import pj.domain.services.IntervalService
+import pj.domain.services.IntervalService.isInnerInterval
+import pj.domain.services.ListService.sequence
+import pj.domain.{DomainError, Result, TimeInterval, Viva}
+
 import scala.xml.Elem
 import pj.domain.{Result, TimeInterval, Viva}
 import pj.domain.SimpleTypes.{IntervalDateTime, VivaDuration}
@@ -15,6 +21,42 @@ object ScheduleMS03 extends Schedule:
   //       Refer to https://github.com/scala/scala-xml/wiki/XML-Processing for xml creation  
   def create(xml: Elem): Result[Elem] = ???
 
+  /**
+   * Finds disputed intervals for each Viva based on given time intervals
+   *
+   * @param vivasWithIntervals the list of tuples where each tuple contains a Viva and its list of possible intervals
+   * @return the list of tuples where each tuple contains a Viva and the list of TimeIntervals that match the disputed
+   *         intervals
+   */
+  def findDisputedIntervals(vivasWithIntervals: List[(Viva, List[TimeInterval])]): List[(Viva, List[TimeInterval])] =
+
+    def createIntervalsBasedOnTimes(vivasWithIntervals: List[(Viva, List[TimeInterval])]): Result[List[TimeInterval]] =
+      val orderedTimes = vivasWithIntervals.foldLeft(Set.empty[IntervalDateTime]) { (acc, e) =>
+        val (_, timeIntervals) = e
+        timeIntervals.foldLeft(acc) { (innerAcc, ti) =>
+          innerAcc + ti.start + ti.end
+        }
+      }.toList.sortBy(_.to)
+
+      val resultsList: List[Result[TimeInterval]] = orderedTimes.sliding(2).toList.map { pair =>
+        val List(start, end) = pair
+        TimeInterval.from(start, end).fold(e => Left(e), ti => Right(ti))
+      }
+
+      sequence(resultsList)
+
+    def findIntervalsBasedOnTimesThatMatchesViva(vivaIntervals: List[TimeInterval], intervalsBasedOnTimes: List[TimeInterval]): List[TimeInterval] =
+      intervalsBasedOnTimes.filter { interval =>
+        vivaIntervals.exists(vivaInterval => isInnerInterval(interval, vivaInterval))
+      }
+
+    createIntervalsBasedOnTimes(vivasWithIntervals) match
+      case Left(e) => List()
+      case Right(intervalsBasedOnTimes) =>
+        vivasWithIntervals.foldLeft(List.empty[(Viva, List[TimeInterval])]) { (acc, e) =>
+          val (viva, timeIntervals) = e
+          acc ::: List((viva, findIntervalsBasedOnTimesThatMatchesViva(timeIntervals, intervalsBasedOnTimes)))
+        }
 
   def intraVivaCombine(vivas: List[(Viva, List[TimeInterval])], duration: VivaDuration): List[(Viva, List[List[TimeInterval]])] =
 
