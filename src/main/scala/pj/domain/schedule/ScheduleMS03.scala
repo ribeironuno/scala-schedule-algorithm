@@ -241,3 +241,115 @@ object ScheduleMS03 extends Schedule:
 
     vivas.foldLeft(List[(Viva, List[List[TimeInterval]])]())((acc, e) =>
       (e._1, combine(e._2, List[List[TimeInterval]]()).map(_.reverse).reverse) :: acc)
+
+  def interVivaCombine(space: List[(Viva, List[List[TimeInterval]])], duration: VivaDuration): List[List[(Viva, List[TimeInterval])]] =
+
+    @tailrec
+    def combine(space: List[(Viva, List[List[TimeInterval]])], acc: List[List[(Viva, List[TimeInterval])]]):
+    List[List[(Viva, List[TimeInterval])]] =
+
+      space match
+        case Nil => acc
+        case head :: tail =>
+          val newAcc = head._2.flatMap(interval => acc.map(comb => (head._1, interval) :: comb))
+
+          // falta ordenar a combinação
+          val validCombinations = newAcc.filter(c => {
+            allocateCombination(c, Map(), duration, Left(DomainError.IntervalConflict)) match
+              case Right(_) => true
+              case _ => false
+          })
+
+          combine(tail, validCombinations)
+
+    combine(space, List(List()))
+
+  @tailrec
+  def allocateCombination(combinationElements: List[(Viva, List[TimeInterval])],
+                          searchTable: Map[TimeInterval, List[(Viva, IntervalDateTime)]],
+                          duration: VivaDuration,
+                          result: Result[List[(Viva, TimeInterval)]]): Result[List[(Viva, TimeInterval)]] =
+
+    combinationElements match
+      case Nil => result
+
+      case head :: Nil =>
+        allocateViva(head, searchTable, duration)._2.fold(_ => Left(DomainError.IntervalConflict), interval => {
+          result.fold(_ => Left(DomainError.IntervalConflict), result => Right((head._1, interval) :: result))
+        })
+
+      case head :: tail =>
+        allocateViva(head, searchTable, duration) match
+          case (_, Left(_)) => Left(DomainError.IntervalConflict)
+          case (searchTable, Right(interval)) =>
+            result match
+              case Left(_) => Left(DomainError.IntervalConflict)
+              case Right(r) => allocateCombination(tail, searchTable, duration, Right((head._1, interval) :: r))
+
+  def allocateViva(viva: (Viva, List[TimeInterval]), searchTable: Map[TimeInterval, List[(Viva, IntervalDateTime)]],
+                   duration: VivaDuration): (Map[TimeInterval, List[(Viva, IntervalDateTime)]], Result[TimeInterval]) =
+
+    def updateSearchTable(interval: TimeInterval): Map[TimeInterval, List[(Viva, IntervalDateTime)]] =
+      viva._2.findLast(int => (interval.end.isBefore(int.end) && interval.end.isAfter(int.start))
+          || interval.end.isEqual(int.start) || interval.end.isEqual(int.end))
+
+        .fold(searchTable)(targetInt => {
+          searchTable.get(targetInt).fold(searchTable + (targetInt -> List((viva._1, interval.end))))(value => {
+            searchTable + (targetInt -> ((viva._1, interval.end) :: value))
+          })
+        })
+
+    @tailrec
+    def searchForAllocation(vivaIntervals: List[TimeInterval], result: Result[TimeInterval]): (Map[TimeInterval,
+      List[(Viva, IntervalDateTime)]], Result[TimeInterval]) =
+
+      vivaIntervals match
+        case Nil => (searchTable, result)
+
+        case head :: Nil =>
+          searchTable.get(head) match
+            case Some(value) => allocate(head, value, duration, true) // pode ou não conseguir alocar por causa dos conflitos
+            case None => // consegue alocar sempre, tem é de se verificar se o end salta para os intervalos da frente para dar update à search table
+              TimeInterval.from(head.start, head.start.sum(duration))
+                .fold(err => (searchTable, Left(err)), int => (updateSearchTable(int), Right(int)))
+
+        case head :: tail =>
+          searchTable.get(head) match
+            case Some(value) =>
+              allocate(head, value, duration, false) match
+                case (searchTable, Right(interval)) => (searchTable, Right(interval)) // consegue alocar, tem é de se verificar se o end salta para os intervalos da frente para dar update na search table
+                case (_, Left(DomainError.IntervalConflict)) => (searchTable, Left(DomainError.ImpossibleSchedule)) // não consegue alocar por causa de conflitos
+                case (_, Left(_)) => searchForAllocation(tail, result) // não aloca porque não existem conflitos e ainda existem intervalos mais à esquerda
+
+            case None => searchForAllocation(tail, result)
+
+    def allocate(interval: TimeInterval, allocatedVivas: List[(Viva, IntervalDateTime)], duration: VivaDuration,
+                 isLastInterval: Boolean): (Map[TimeInterval, List[(Viva, IntervalDateTime)]], Result[TimeInterval]) =
+
+      def intervalIsValid(allocatedInterval: TimeInterval) =
+        viva._2.reverse.headOption.fold(Left(DomainError.IntervalConflict))(latestAvailableInt => {
+          if (allocatedInterval.end.isBefore(latestAvailableInt.end))
+            Right(allocatedInterval)
+          else
+            Left(DomainError.IntervalConflict)
+        })
+
+      val vivaResources = vivaJuryToResourceIdList(viva._1.jury)
+
+      allocatedVivas.filter(v => {
+        val currentVivaResources = vivaJuryToResourceIdList(v._1.jury)
+        vivaResources.exists(r => currentVivaResources.contains(r))
+      }).sortWith((v1, v2) => v1._2.isAfter(v2._2)).headOption match
+
+        case Some(i) => // podem existir conflitos e não conseguir alocar
+          TimeInterval.from(i._2, i._2.sum(duration))
+            .fold(_ => (searchTable, Left(DomainError.ImpossibleSchedule)), i => intervalIsValid(i)
+              .fold(_ => (searchTable, Left(DomainError.IntervalConflict)), i => (updateSearchTable(i), Right(i))))
+
+        case None if isLastInterval => // consegue alocar sempre
+          TimeInterval.from(interval.start, interval.start.sum(duration))
+            .fold(_ => (searchTable, Left(DomainError.ImpossibleSchedule)), i => (updateSearchTable(i), Right(i)))
+
+        case _ => (searchTable, Left(DomainError.ImpossibleSchedule)) // não existem conflitos e tem intervalos mais à esquerda
+
+    searchForAllocation(viva._2.reverse, Left(DomainError.ImpossibleSchedule))
