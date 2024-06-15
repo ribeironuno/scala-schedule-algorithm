@@ -69,8 +69,18 @@ object IntervalService:
       meets(intervalA, intervalB) ||
       metBy(intervalA, intervalB) ||
       precededBy(intervalA, intervalB))
-
+  
   def allIntervalsDontOverlap(intervalList: List[Interval]): Boolean =
     intervalList.combinations(2).forall:
       case List(intervalA, intervalB) => !intervalsOverlap(intervalA, intervalB)
-      case _ => true  
+      case _ => true
+
+  /**
+   * Checks if the intervalA is inner interval B
+   *
+   */
+  def isInnerInterval(intervalA: Interval, intervalB: Interval): Boolean =
+    starts(intervalA, intervalB) || 
+      equals(intervalA, intervalB) || 
+      during(intervalA, intervalB) || 
+      finishes(intervalA, intervalB)
