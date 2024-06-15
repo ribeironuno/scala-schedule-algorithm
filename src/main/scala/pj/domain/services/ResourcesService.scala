@@ -8,4 +8,4 @@ object ResourcesService:
     (jury.president :: jury.advisor :: jury.coAdvisors ::: jury.supervisors).map(r => r.rId)
 
   def vivaJuryToResourceList(jury: VivaJury): List[Resource] =
-    (jury.president :: jury.advisor :: jury.coAdvisors ::: jury.supervisors)
+    jury.president :: jury.advisor :: jury.coAdvisors ::: jury.supervisors

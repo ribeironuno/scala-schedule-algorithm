@@ -1,9 +1,11 @@
 package pj.domain.schedule
 
-import pj.domain.SimpleTypes.{IntervalDateTime, ResourceId, VivaDuration, VivaTitle}
+import pj.domain.SimpleTypes.*
 import pj.domain.services.IntervalService
 import pj.domain.services.IntervalService.isInnerInterval
 import pj.domain.services.ListService.sequence
+import pj.domain.services.ResourcesService.{vivaJuryToResourceIdList, vivaJuryToResourceList}
+import pj.domain.services.ScheduleService.*
 import pj.domain.services.ResourcesService.vivaJuryToResourceIdList
 import pj.domain.services.ScheduleService.{addVivasToGroups, mergeGroups, parseAvailabilityAgenda, vivasThatHasDirectDependencies}
 import pj.domain.xml.{DomainToXML, XMLToDomain}
@@ -37,14 +39,35 @@ object ScheduleMS03 extends Schedule:
    * @return a Result with a domain error or the Schedule
    */
   def execScheduleMS03(agenda: Agenda): Result[ScheduleDomain] =
+  // obtains all the tuples that tracks the possible availabilities to each viva -> (Viva, List[Availability])
+    transformAgendaIntoVivasWithPossibleAvailabilities(agenda) match
+      case Left(e) => Left(e)
+      case Right(vivasAvailabilities) =>
+        // obtains the list of vivas that are independent, and the list of dependent groups
+        val (dependentGroupVivas, independentVivas) = createSubGroupsOfVivas(agenda.vivas)
 
-    // obtains the independent and the dependent groups of vivas
-    val (dependentGroupVivas, independentVivas) = createSubGroupsOfVivas(agenda.vivas)
+        // calculates the optimized schedule for the independent vivas
+        val independentOptimizedScheduleVivas = optimizeIndependentVivas(vivasAvailabilities.filter(v => independentVivas.contains(v._1)))
 
-    // gets the schedule for all independent vivas
-    //val independentOptimizedScheduleVivas = optimizeIndependentVivas(independentVivas)
+        // obtains the optimized schedule for all the dependent groups of vivas
+        val dependentOptimizedScheduleVivas = dependentGroupVivas.foldLeft(List[ScheduleViva]()) { (scheduleVivasAcc, dependentGroup) =>
+          // transforms the group (Set[Viva], Set[ResourceId]) into List[(Viva, List[TimeInterval])]
+          val transformedGroup = vivasAvailabilities
+            .filter(v => dependentGroup._1.contains(v._1))
+            .map(v => (v._1, v._2.map(av => av.timeInterval)))
 
-    ???
+          val disputedIntervals = findDisputedIntervals(transformedGroup)
+
+          val intraVivaCombinations = intraVivaCombine(disputedIntervals, agenda.duration)
+
+          val interVivaCombinations = ???
+
+          scheduleVivasAcc
+        }
+
+        val totalOptimizedScheduleVivas = independentOptimizedScheduleVivas ::: dependentOptimizedScheduleVivas
+        val totalPreference: SchedulePreference = ???
+        ScheduleDomain.from(totalOptimizedScheduleVivas, totalPreference)
 
   /**
    * Given a list of vivas returns all the vivas divided by dependency/independent groups.
@@ -103,16 +126,40 @@ object ScheduleMS03 extends Schedule:
    * @param vivas list of independent vivas
    * @return list of ScheduleViva
    */
-  def optimizeIndependentVivas(vivas: List[(Viva, List[AvailabilityAgenda])]): List[ScheduleViva] =
+  def optimizeIndependentVivas(vivas: List[(Viva, List[AvailabilitySchedule])]): List[ScheduleViva] =
     vivas.foldLeft(List.empty[ScheduleViva]) { (acc, e) =>
       val (viva, availabilitiesList) = e
 
       availabilitiesList.sortWith((a, b) => a.preference > b.preference).headOption match
         case Some(availability) =>
-          val availabilitySchedule = AvailabilitySchedule(availability.timeInterval, availability.preference.to())
-          acc ::: List(ScheduleViva(viva, availabilitySchedule))
+          acc ::: List(ScheduleViva(viva, availability))
         case None =>
           acc
+    }
+
+  /**
+   * Transforms a agenda into a List that contains the viva and the respective intervals where it's possible to occur
+   *
+   * @param agenda the target agenda
+   * @return list that maps (Viva, respective possible availabilities)
+   */
+  def transformAgendaIntoVivasWithPossibleAvailabilities(agenda: Agenda): Result[List[(Viva, List[AvailabilitySchedule])]] =
+
+    def transformSingleViva(viva: Viva): Result[(Viva, List[AvailabilitySchedule])] =
+      // gets a list containing the list of availabilities per resource of the viva jury
+      val resourceAvailabilities = vivaJuryToResourceList(viva.jury).foldLeft(List[List[AvailabilityAgenda]]()) { (acc, resource) =>
+        resource.availabilities :: acc
+      }
+      val availabilities = resourceAvailabilities.map(r => r.map(r => parseAvailabilityAgenda(r)))
+      availabilities.headOption match
+        case Some(x) => Right((viva, findAvailabilitiesForViva(availabilities.drop(1), x, agenda.duration)))
+        case _ => Left(DomainError.ImpossibleSchedule)
+
+    agenda.vivas.foldLeft(Right(Nil): Result[List[(Viva, List[AvailabilitySchedule])]]) { (acc, viva) =>
+      for {
+        c <- transformSingleViva(viva)
+        newAcc <- acc
+      } yield c :: newAcc
     }
 
   /**
