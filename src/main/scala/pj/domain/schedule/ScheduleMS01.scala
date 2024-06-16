@@ -1,9 +1,11 @@
 package pj.domain.schedule
 
-import pj.domain.SimpleTypes.{ResourceId, SchedulePreference, VivaDuration}
+import pj.domain.DomainError.InvalidTimeInterval
+import pj.domain.SimpleTypes.{AvailabilityAgendaPreference, IntervalDateTime, ResourceId, SchedulePreference, VivaDuration}
+import pj.domain.services.IntervalService
 
 import scala.xml.Elem
-import pj.domain.{Agenda, AvailabilityAgenda, DomainError, Result, ScheduleViva, Viva, VivaJury, Schedule as ScheduleDomain}
+import pj.domain.{Agenda, AvailabilityAgenda, AvailabilitySchedule, DomainError, Interval, Result, ScheduleViva, TimeInterval, Viva, VivaJury, Schedule as ScheduleDomain}
 import pj.domain.xml.{DomainToXML, XMLToDomain}
 import pj.domain.services.ScheduleService.*
 import pj.domain.services.ListService.sortList
@@ -67,6 +69,25 @@ object ScheduleMS01 extends Schedule:
           case Left(e) => (acc._1, acc._2, acc._3, Some(e)) // is not possible to schedule the viva
       case _ => acc
 
+
+  /**
+   * Finds the earliest time interval for which a viva can occur
+   *
+   * @param a all availabilities of the viva's resources
+   * @param d the vivas duration
+   * @return a possible time interval for which the viva can occur
+   */
+  def scheduleViva(a: List[List[AvailabilityAgenda]], d: VivaDuration): Result[AvailabilitySchedule] =
+    val availabilities = a.map(a => a.map(a => parseAvailabilityAgenda(a)))
+
+    val intersections = availabilities.headOption match
+      case Some(x) => Right(findAvailabilitiesForViva(availabilities.drop(1), x, d))
+      case _ => Left(DomainError.ImpossibleSchedule)
+
+    intersections match
+      case Right(x) => x.headOption.fold(Left(DomainError.ImpossibleSchedule))(i => Right(extractEarlierInterval(i, d)))
+      case _ => Left(DomainError.ImpossibleSchedule)
+
   /**
    * Initializes the map that will hold the updated resource's availabilities considering the already scheduled vivas
    *
@@ -81,8 +102,51 @@ object ScheduleMS01 extends Schedule:
         ++ e.jury.supervisors.map(r => r.rId -> sortList(r.availabilities))
     })
 
+  private def buildAvailabilityAgenda(idt1: IntervalDateTime, idt2: IntervalDateTime,
+                                      sp: AvailabilityAgendaPreference): Result[AvailabilityAgenda] =
+
+    TimeInterval.from(idt1, idt2).fold(e => Left(InvalidTimeInterval("Invalid Time Interval")),
+      i => Right(AvailabilityAgenda(i, sp)))
+
+  private def removeTimeIntervalFromInterval(i: AvailabilityAgenda, itr: Interval, duration: VivaDuration): List[AvailabilityAgenda] =
+    (itr.start.isAfter(i.start), itr.end.isBefore(i.end)) match
+      case (true, true) =>
+        val x = for {
+          ti1 <- buildAvailabilityAgenda(i.start, itr.start, i.preference)
+          ti2 <- buildAvailabilityAgenda(itr.end, i.end, i.preference)
+        } yield List(ti1, ti2)
+        x.fold(e => List(), l => l.filter(a => duration.fitsInto(a.start, a.end)))
+      case (true, false) =>
+        buildAvailabilityAgenda(i.start, itr.start, i.preference).fold(e => List(), a => List(a)
+          .filter(a => duration.fitsInto(a.start, a.end)))
+      case (false, true) =>
+        buildAvailabilityAgenda(itr.end, i.end, i.preference).fold(e => List(), a => List(a)
+          .filter(a => duration.fitsInto(a.start, a.end)))
+      case _ => List()
+
   /**
-   * Puts all the resources availabilities lists into a list 
+   * Rebuilds the availabilities map with the updated availabilities
+   *
+   * @param i        the interval where a viva will take place
+   * @param hm       the previous map version
+   * @param duration the vivas duration
+   * @return the rebuilt map
+   */
+  private def rebuildAvailabilitiesMap(i: Interval, jury: VivaJury, hm: Map[ResourceId, List[AvailabilityAgenda]], duration: VivaDuration): Map[ResourceId, List[AvailabilityAgenda]] =
+    hm.flatten((r, a) => Map(r -> a.foldLeft(List[AvailabilityAgenda]())((acc, e) => {
+      val intervalIsNotEligible = !IntervalService.contains(e, i) && !IntervalService.finishedBy(e, i) && !IntervalService.equals(e, i) &&
+        !IntervalService.startedBy(e, i)
+
+      val resourceIsNotEligible = !(jury.president :: jury.advisor :: jury.coAdvisors ::: jury.supervisors).exists(re => re.rId.equals(r))
+
+      if (intervalIsNotEligible || resourceIsNotEligible)
+        acc ::: List(e)
+      else
+        sortList(removeTimeIntervalFromInterval(e, i, duration) ::: acc)
+    }))).toMap
+
+  /**
+   * Puts all the resources availabilities lists into a list
    *
    * @param jury the viva jury (resources)
    * @param hm   the resources updated availabilities

@@ -3,6 +3,7 @@ package pj.domain
 import org.scalatest.funsuite.AnyFunSuite
 import pj.domain.DomainError.InvalidPreference
 import pj.domain.SimpleTypes.{AvailabilityAgendaPreference, IntervalDateTime, VivaDuration}
+import pj.domain.schedule.ScheduleMS01.scheduleViva
 import pj.domain.services.{IntervalService, ScheduleService}
 
 class ScheduleVivaTest extends AnyFunSuite:
@@ -51,5 +52,5 @@ class ScheduleVivaTest extends AnyFunSuite:
     } yield {
       println(listA)
       println(listB)
-      print(ScheduleService.scheduleViva(List(listA, listB), duration))
+      print(scheduleViva(List(listA, listB), duration))
     }

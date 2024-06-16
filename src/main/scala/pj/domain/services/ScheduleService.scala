@@ -1,10 +1,9 @@
 package pj.domain.services
 
-import pj.domain.{AvailabilityAgenda, AvailabilitySchedule, Interval, Result, TimeInterval, VivaJury}
-import pj.domain.SimpleTypes.{AvailabilityAgendaPreference, IntervalDateTime, ResourceId, SchedulePreference, VivaDuration}
-import pj.domain.DomainError.*
+import pj.domain.*
+import pj.domain.SimpleTypes.*
 import pj.domain.services.IntervalService.*
-import pj.domain.services.ListService.sortList
+import pj.domain.services.ResourcesService.{vivaJuryToResourceIdList, vivaJuryToResourceList}
 
 import scala.annotation.tailrec
 
@@ -13,9 +12,9 @@ object ScheduleService:
   /**
    * Finds all the possible intersections between two lists of availabilities
    *
-   * @param a a list of availabilities
-   * @param b a list of availabilities
-   * @param d the vivas duration
+   * @param a    a list of availabilities
+   * @param b    a list of availabilities
+   * @param d    the vivas duration
    * @param last flag that indicates if it's the last list, meaning that there is no need to calculate intersections after
    *             finding the first one
    * @return list of all intersections between two lists of availabilities
@@ -28,8 +27,8 @@ object ScheduleService:
      * appending the possible intersection to acc1 and dropping the 'h' from the acc2 if this can't be intersected with
      * the following fold elements
      *
-     * @param e the fold element
-     * @param h the element to intersect with 'e'
+     * @param e    the fold element
+     * @param h    the element to intersect with 'e'
      * @param acc1 list of intersections
      * @param acc2 list of elements to intersect with
      * @return the transformed 'acc1' and 'acc2'
@@ -77,7 +76,7 @@ object ScheduleService:
     /**
      * Transforms the fold accumulators along the calculation of intersections between the 'e' and 'acc2' elements
      *
-     * @param e the element that is being intersected with the 'acc2' elements
+     * @param e    the element that is being intersected with the 'acc2' elements
      * @param acc1 the list of found intersections between 'e' and 'acc2' elements
      * @param acc2 the list of elements to be intersected with 'e'
      * @return the transformed fold accumulators
@@ -87,12 +86,11 @@ object ScheduleService:
              acc2: List[AvailabilitySchedule]): (List[AvailabilitySchedule], List[AvailabilitySchedule]) =
 
       acc2 match
-        case _ if last && acc1.nonEmpty => (acc1, acc2) // if its the last list and has found at least one intersection
         case h :: Nil => iter(e, h, acc1, acc2)
         case h :: t =>
           if (break(e, h)) iter(e, h, acc1, acc2) // finds the intersections and breaks the loop
           else // recursive call
-            val iterOutput = iter(e, h, acc1, acc2)  
+            val iterOutput = iter(e, h, acc1, acc2)
             loop(e, iterOutput._1, iterOutput._2)
         case _ => (acc1, acc2)
 
@@ -114,11 +112,11 @@ object ScheduleService:
    * @return all possible availabilities for which a viva can occur
    */
   @tailrec
-  private def intersectionsRecursive(a: List[List[AvailabilitySchedule]], i: List[AvailabilitySchedule],
-                                     d: VivaDuration): List[AvailabilitySchedule] =
+  def findAvailabilitiesForViva(a: List[List[AvailabilitySchedule]], i: List[AvailabilitySchedule],
+                                d: VivaDuration): List[AvailabilitySchedule] =
     a match
       case h :: Nil => intersections(i, h, d, true) // true is used to notify that it's the last list
-      case h :: t => intersectionsRecursive(t, intersections(i, h, d, false), d)
+      case h :: t => findAvailabilitiesForViva(t, intersections(i, h, d, false), d)
       case _ => i
 
   /**
@@ -127,27 +125,10 @@ object ScheduleService:
    * @param a the AvailabilityAgenda
    * @return the AvailabilitySchedule
    */
-  private def parseAvailabilityAgenda(a: AvailabilityAgenda) = AvailabilitySchedule(a.timeInterval, a.preference.to())
+  def parseAvailabilityAgenda(a: AvailabilityAgenda): AvailabilitySchedule =
+    AvailabilitySchedule(a.timeInterval, a.preference.to())
 
-  /**
-   * Finds the earliest time interval for which a viva can occur
-   *
-   * @param a all availabilities of the viva's resources
-   * @param d the vivas duration
-   * @return a possible time interval for which the viva can occur
-   */
-  def scheduleViva(a: List[List[AvailabilityAgenda]], d: VivaDuration): Result[AvailabilitySchedule] =
-    val availabilities = a.map(a => a.map(a => parseAvailabilityAgenda(a)))
-
-    val intersections = availabilities.headOption match
-      case Some(x) => Right(intersectionsRecursive(availabilities.drop(1), x, d))
-      case _ => Left(ImpossibleSchedule)
-
-    intersections match
-      case Right(x) => x.headOption.fold(Left(ImpossibleSchedule))(i => Right(extractEarlierInterval(i, d)))
-      case _ => Left(ImpossibleSchedule)
-
-  private def extractEarlierInterval(as: AvailabilitySchedule, d: VivaDuration): AvailabilitySchedule =
+  def extractEarlierInterval(as: AvailabilitySchedule, d: VivaDuration): AvailabilitySchedule =
     val s = as.start
     val e = as.start.sum(d)
     val ti = for {
@@ -157,45 +138,79 @@ object ScheduleService:
       case Right(i) => AvailabilitySchedule(i, as.preference)
       case Left(e) => as
 
-  private def buildAvailabilityAgenda(idt1: IntervalDateTime, idt2: IntervalDateTime,
-                                      sp: AvailabilityAgendaPreference): Result[AvailabilityAgenda] =
+  /**
+   * Finds all the vivas that has a direct resource dependency with the received viva.
+   *
+   * @param targetViva the target viva
+   * @param totalVivas the total vivas to compared
+   * @return vivas that has direct resource dependency
+   */
+  def vivasThatHasDirectDependencies(targetViva: Viva, totalVivas: Set[Viva]): Set[Viva] =
+    val targetResources = vivaJuryToResourceList(targetViva.jury)
 
-    TimeInterval.from(idt1, idt2).fold(e => Left(InvalidTimeInterval("Invalid Time Interval")),
-      i => Right(AvailabilityAgenda(i, sp)))
-
-  private def removeTimeIntervalFromInterval(i: AvailabilityAgenda, itr: Interval, duration: VivaDuration): List[AvailabilityAgenda] =
-    (itr.start.isAfter(i.start), itr.end.isBefore(i.end)) match
-      case (true, true) =>
-        val x = for {
-          ti1 <- buildAvailabilityAgenda(i.start, itr.start, i.preference)
-          ti2 <- buildAvailabilityAgenda(itr.end, i.end, i.preference)
-        } yield List(ti1, ti2)
-        x.fold(e => List(), l => l.filter(a => duration.fitsInto(a.start, a.end)))
-      case (true, false) =>
-        buildAvailabilityAgenda(i.start, itr.start, i.preference).fold(e => List(), a => List(a)
-          .filter(a => duration.fitsInto(a.start, a.end)))
-      case (false, true) =>
-        buildAvailabilityAgenda(itr.end, i.end, i.preference).fold(e => List(), a => List(a)
-          .filter(a => duration.fitsInto(a.start, a.end)))
-      case _ => List()
+    totalVivas.filter(v => v != targetViva).foldLeft(Set[Viva]()) { (acc, foldViva) =>
+      val foldResources = vivaJuryToResourceList(foldViva.jury)
+      if targetResources.exists(tr => foldResources.contains(tr)) then acc + foldViva else acc
+    }
 
   /**
-   * Rebuilds the availabilities map with the updated availabilities
+   * Creates the groups to the vivas that is necessary and adds them to the total list of groups.
    *
-   * @param i the interval where a viva will take place
-   * @param hm the previous map version
-   * @param duration the vivas duration
-   * @return the rebuilt map
+   * @param groupList  the actual group list
+   * @param vivasToAdd the groups to create
+   * @return the list of groups updated
    */
-  def rebuildAvailabilitiesMap(i: Interval, jury: VivaJury, hm: Map[ResourceId, List[AvailabilityAgenda]], duration: VivaDuration): Map[ResourceId, List[AvailabilityAgenda]] =
-    hm.flatten((r, a) => Map(r -> a.foldLeft(List[AvailabilityAgenda]())((acc, e) => {
-      val intervalIsNotEligible = !IntervalService.contains(e, i) && !IntervalService.finishedBy(e, i) && !IntervalService.equals(e, i) &&
-        !IntervalService.startedBy(e, i)
+  def addVivasToGroups(groupList: List[(Set[Viva], Set[ResourceId])], vivasToAdd: Set[Viva]): List[(Set[Viva], Set[ResourceId])] =
+    vivasToAdd.foldLeft(groupList) { (groupAcc, vivaToAdd) =>
+      getGroupOfViva(groupAcc, vivaToAdd) match
+        // if the viva not exists in the group
+        case (set1, set2) if set1.isEmpty && set2.isEmpty =>
+          (Set(vivaToAdd), vivaJuryToResourceIdList(vivaToAdd.jury).toSet) :: groupAcc
+        // if the viva already belongs to a group
+        case (vivaSet, resourceSet) =>
+          (vivaSet + vivaToAdd, resourceSet ++ vivaJuryToResourceIdList(vivaToAdd.jury).toSet) :: groupAcc.filter(g => g._1 != vivaSet)
+    }
 
-      val resourceIsNotEligible = !(jury.president :: jury.advisor :: jury.coAdvisors ::: jury.supervisors).exists(re => re.rId.equals(r))
+  /**
+   * Gets the group of the respective viva
+   *
+   * @param groupList  the group list
+   * @param targetViva the viva to be searched
+   * @return the information about the group
+   */
+  private def getGroupOfViva(groupList: List[(Set[Viva], Set[ResourceId])], targetViva: Viva): (Set[Viva], Set[ResourceId]) =
+    groupList.find(r => r._1.contains(targetViva)) match
+      case Some(x) => x
+      case _ => (Set(), Set())
 
-      if (intervalIsNotEligible || resourceIsNotEligible)
-        acc ::: List(e)
-      else
-        sortList(removeTimeIntervalFromInterval(e, i, duration) ::: acc)
-    }))).toMap
+  /**
+   * Returns the list of groups with the new merged group.
+   * The logic behind the merge is to join the target viva with the vivas that has a direct dependency, but also with
+   * the vivas that the direct vivas depends, e.g., if the target viva is V1 and the direct dependent viva is V2,
+   * and V2 has a group with V3, what will happen is that we are going to merge all in
+   * one group -> [V1, V2, V3], even with V1 not being directly dependent of V3.
+   *
+   * @param groupList   the actual groups
+   * @param directVivas vivas that has a direct dependency
+   * @param targetViva  the target viva
+   * @return merged updated group
+   */
+  def mergeGroups(groupList: List[(Set[Viva], Set[ResourceId])],
+                  directVivas: Set[Viva],
+                  targetViva: Viva,
+                  targetResources: Set[ResourceId],
+                 ): List[(Set[Viva], Set[ResourceId])] =
+
+    // obtain the new group to add to
+    val (newGroup, updatedListOfGroups) = directVivas.foldLeft(((Set[Viva](targetViva), targetResources), groupList)):
+      (acc, directViva) =>
+        val ((mergedVivas, mergedResources), updatedGroupList) = acc
+
+        getGroupOfViva(updatedGroupList, directViva) match
+          case (set1, set2) if set1.isEmpty && set2.isEmpty =>
+            ((mergedVivas, mergedResources), updatedGroupList)
+          case (vivaSet, resourceSet) =>
+            ((vivaSet ++ mergedVivas, resourceSet ++ mergedResources), updatedGroupList.filter(g => g._1 != vivaSet))
+
+    newGroup :: updatedListOfGroups.filter(g => !g._1.contains(targetViva))
+

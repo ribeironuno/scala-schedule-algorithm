@@ -1,4 +1,4 @@
-# Vivas Schedule
+<h1> Vivas Schedule </h1>
 
 **Team Members:**
 
@@ -6,31 +6,46 @@
 -   Rui Neto - 1230211@isep.ipp.pt
 -   Simão Santos - 1230212@isep.ipp.pt
 
-# Index
+<h1> Index </h1>
 
-- [Vivas Schedule](#vivas-schedule)
-- [Index](#index)
-- [Executive Summary - Milestone 1](#executive-summary---milestone-1)
-  - [Domain](#domain)
-    - [Domain Constraints](#domain-constraints)
-  - [Algorithm](#algorithm)
-      - [Calculate all interval intersections for viva resources](#calculate-all-interval-intersections-for-viva-resources)
-  - [Tests](#tests)
-    - [Tool used](#tool-used)
-    - [Test cases and strategy](#test-cases-and-strategy)
-      - [Unit Tests](#unit-tests)
-      - [Functional Tests](#functional-tests)
-    - [Tests results](#tests-results)
-- [Executive Summary - Milestone 2](#executive-summary---milestone-2)
-  - [Approach](#approach)
-  - [Generators](#generators)
-    - [Resource allocation](#resource-allocation)
-  - [Properties](#properties)
-  - [Observations](#observations)
+- [1. Milestone 1](#1-milestone-1)
+  - [1.1. Domain](#11-domain)
+    - [1.1.1. Domain Constraints](#111-domain-constraints)
+  - [1.2. Algorithm](#12-algorithm)
+      - [1.2.0.1. Calculate all interval intersections for viva resources](#1201-calculate-all-interval-intersections-for-viva-resources)
+  - [1.3. Tests](#13-tests)
+    - [1.3.1. Tool used](#131-tool-used)
+    - [1.3.2. Test cases and strategy](#132-test-cases-and-strategy)
+      - [1.3.2.1. Unit Tests](#1321-unit-tests)
+      - [1.3.2.2. Functional Tests](#1322-functional-tests)
+    - [1.3.3. Tests results](#133-tests-results)
+- [2. Milestone 2](#2-milestone-2)
+  - [2.1. Approach](#21-approach)
+  - [2.2. Generators](#22-generators)
+    - [2.2.1. Resource allocation](#221-resource-allocation)
+  - [2.3. Properties](#23-properties)
+  - [2.4. Observations](#24-observations)
+- [3. Milestone 3](#3-milestone-3)
+  - [3.1. How the algorithm works](#31-how-the-algorithm-works)
+    - [3.1.1. Dependent and independent vivas separation](#311-dependent-and-independent-vivas-separation)
+    - [3.1.2. Find dependent vivas disputed intervals](#312-find-dependent-vivas-disputed-intervals)
+    - [3.1.3. Intra-viva combinations](#313-intra-viva-combinations)
+    - [3.1.4. Inter-viva combinations](#314-inter-viva-combinations)
+      - [3.1.4.1. Combinations algorithm](#3141-combinations-algorithm)
+      - [3.1.4.2. Validate combinations (tree nodes)](#3142-validate-combinations-tree-nodes)
+    - [3.1.5. Choosing optimized allocation](#315-choosing-optimized-allocation)
+  - [3.2. Tests](#32-tests)
+    - [3.2.1. Test cases and strategy](#321-test-cases-and-strategy)
+      - [3.2.1.1. Unit tests](#3211-unit-tests)
+      - [3.2.1.2. Functional testing](#3212-functional-testing)
+      - [3.2.1.3. Property based testing](#3213-property-based-testing)
+      - [3.2.1.4. Improvements compared to MS01](#3214-improvements-compared-to-ms01)
 
-# Executive Summary - Milestone 1
 
-## Domain
+
+# 1. Milestone 1
+
+## 1.1. Domain
 
 Given the problem, it was necessary to model the domain, in order to support all the operations needed for the viva scheduling, and to guarantee a correct creation of domain inside of all detected constraints. On the image bellow, is possible to see the domain diagram.
 
@@ -83,11 +98,13 @@ In the remainder of the domain, it is noticeable that a `Viva` will contain a `V
 
 For the output, it's necessary to aggregate all the preferences for each `Viva` individually, as well as across all documents
 
-### Domain Constraints
+### 1.1.1. Domain Constraints
 
 A crucial step in the construction of domain is to guarantee that all domain created is correct. With this in mind, smart constructors were used whenever there is a possibility of error of creating the class, given the input parameter.
 
-The logic mentioned earlier is demonstrated in the snippet below. Here, a companion object receives the parameters and creates the value, where it can be either a valid value or a domain error. Meanwhile, the `VivaJury` constructor is private to ensure that all constructions of juries came from the smart constructor
+The logic mentioned earlier is demonstrated in the snippet below. Here, a companion object receives the parameters and creates the value, where it can be either a valid value or a domain error. Meanwhile, the `VivaJury` constructor is private to ensure that all constructions of juries came from the smart constructor.
+
+
 
 ```scala
 final case class VivaJury private(president: Teacher,
@@ -138,7 +155,7 @@ After a brief explanation of how we try to apply security to the domain, some of
   </tbody>
 </table>
 
-## Algorithm
+## 1.2. Algorithm
 
 The algorithm aims to schedule vivas using a First Come, First Served approach, which means scheduling each viva for the
 earliest available time when all its required resources are free. Success means scheduling all vivas, while failure means
@@ -153,7 +170,7 @@ The next image shows a graphical representation of the algorithm.
 
 ![](./imgs/algorithm.png)
 
-#### Calculate all interval intersections for viva resources
+#### 1.2.0.1. Calculate all interval intersections for viva resources
 
 In this phase of the algorithm, it is assumed that all resource availabilities are sorted. We begin by selecting two
 members from the viva jury and proceed to compute all potential intervals where the viva duration can be accommodated.
@@ -204,7 +221,9 @@ process by comparing these resultant intersections with the availabilities of th
 
 ![](./imgs/algorithm-4.png)
 
-## Tests
+
+
+## 1.3. Tests
 
 In Scala, a language that supports functional programming, testing takes on a particularly significant role **due to its rich type system**.
 
@@ -212,7 +231,7 @@ Scala's type system is robust and helped us prevent many common programming erro
 
 After testing the XML parsing, the FCFS algorithm's logic for scheduling, and the generation of output XML, we noticed that all functioned as expected. Tests were key to built a reliable system.
 
-### Tool used
+### 1.3.1. Tool used
 
 To test our work, we used `org.scalatest`. ScalaTest is the most flexible and most popular testing tool in the Scala ecosystem. By offering deep integration with tools such as sbt, ScalaTest made it easy to take our testing to a more productive level.
 
@@ -225,11 +244,11 @@ class SimpleTypesTest extends AnyFunSuiteLike:
     assert(resourceId.fold(_ => false, _ => true))
 ```
 
-### Test cases and strategy
+### 1.3.2. Test cases and strategy
 
 In our project, we opted to heavily focus on unit testing and some functional testing. Unit testing helped us along all the project development to verify if the domain classes and objects were actual reliable to use in our algorithm. Functional tests were helpful to compare an input XML with the expected output.
 
-#### Unit Tests
+#### 1.3.2.1. Unit Tests
 
 Unit tests form the backbone of our project's validation strategy, ensuring each class, object, simple type, and service operates as expected across a variety of scenarios. These tests are meticulously designed against predefined criteria **to guarantee that every component functions correctly**.
 
@@ -253,7 +272,7 @@ The unit tests for our project are organized within the directory `src/test/scal
 | VivaJuryTest         | 7          | 7                | All Passed     |
 | **Total**            | **122**    | **122**          | **All Passed** |
 
-#### Functional Tests
+#### 1.3.2.2. Functional Tests
 
 To further validate our algorithm, functional tests were conducted using XML inputs and outputs. These tests were aimed at replicating "real-world" usage to ensure the algorithm not only works theoretically **but also performs under unknown operational conditions**. The tests and their corresponding XML files are located in `files/test/ms01` and `src/test/scala/pj/domain/schedule/ScheduleMS01Test.scala`, respectively.
 
@@ -262,19 +281,21 @@ To further validate our algorithm, functional tests were conducted using XML inp
 | ScheduleMS01Test | 6          | 6                | All Passed     |
 | **Total**        | **6**      | **6**            | **All Passed** |
 
-### Tests results
+### 1.3.3. Tests results
 
 During the course of developing the vivas scheduling project, we encountered and resolved several bugs, thanks to our rigorous testing regime. Despite these challenges, **all 128 tests conducted across both unit and functional testing phases were successful**. This flawless execution of tests not only reaffirms the reliability of our domain but also validates the effectiveness of our scheduling algorithm.
 
-# Executive Summary - Milestone 2
 
-## Approach
+
+# 2. Milestone 2
+
+## 2.1. Approach
 
 For our Property-based tests, we chose a **Bottom-up** approach, emphasizing a "component-centric" strategy. This method prioritizes generating and testing individual components before incorporating them into larger structures. By focusing on each component independently, we could swiftly detect defects in object creation and logic, enabling timely corrections before integration into more complex tests.
 
 We began by testing the `SimpleTypes`, as they constitute the least complex components of our algorithm. Once we verified the soundness of these basic elements, we progressed to develop generators and properties for the components that rely on them. This incremental approach continued until we successfully generated and tested **the creation a complete agenda**. This systematic process ensured not only the functionality of our algorithm but also the clarity and precision of each component, from the most elementary to the most intricate.
 
-## Generators
+## 2.2. Generators
 
 > [!NOTE]
 > All the following generators make use of the `transformResultIntoGen` function. This function is responsible to convert a Result[T] into a Gen[T] when we create an instance using its smart constructor.
@@ -345,7 +366,7 @@ This generator aims to take a TimeInterval and tries to extend it in a random ma
 
 With the necessity of creating resources it was created a generator of `Teachers` and `Externals`. This is a more complex generator in order that uses another generators, like : `genResourceId`, `genResourceName`, `genAvailabilities`, `generateIntervalsNotOverlapped`. With the result of each inner generator it's possible to generate a resource type.
 
-### Resource allocation
+### 2.2.1. Resource allocation
 
 The validity of vivas depends on the availability of at least one interval where all necessary resources can be accessed
 for the duration of the viva. Each viva necessitates such an interval, making it crucial that intervals intersecting with
@@ -382,7 +403,7 @@ Allocating resources essentially involves assigning each resource a single avail
 when the viva will take place. Following allocation, we generate additional availabilities, ensuring they do not intersect with each other. This process guarantees the validity of the resource allocation, as each resource possesses at least one
 availability slot that aligns with the viva's scheduling requirements.
 
-## Properties
+## 2.3. Properties
 
 **_Generated ResourceId must not exist in the list of existing ResourceIds_**
 
@@ -479,7 +500,7 @@ This is also a property that is ran against a result given by the execution of t
 
 This property aims to guarantee that the output produced by the algorithm supports a valid schedule. In other words, we need to ensure that there aren't any viva's that overlaps in time that share common resources
 
-## Observations
+## 2.4. Observations
 
 Currently, it's difficult to ensure that all properties focused on evaluating the correctness of the scheduling algorithm execution are met. This is due to the agenda generator producing valid agendas that don't necessarily adhere to a First Come First Serve (FCFS) order. So, considering that the MS1 algorithm doesn't cover all edge cases, and is focused on a FCFS order, for a large number of tests it fails, and is not possible to know how much attempts passed or failed. This is because of the characteristics of ScalaCheck that interrupts the property test at the first failure.
 
@@ -496,6 +517,8 @@ However, to verify this, a temporary property, shown bellow, it was implemented 
         true
       }
 ```
+
+
 
 Also, for a more interactive and maintainable way to adjust the range of the generators/properties it was created constants at the begin of the files, like shown bellow:
 
@@ -514,4 +537,194 @@ Also, for a more interactive and maintainable way to adjust the range of the gen
   val AGENDA_TEACHERS_MAX = 8
   val EXTRA_AVAILABILITIES_MIN = 1
   val EXTRA_AVAILABILITIES_MAX = 5
+```
+
+
+
+# 3. Milestone 3
+
+For this milestone, the requirement was to develop a new algorithm that is more effective is terms of achieving the scheduled vivas **with a higher total preference value**.
+
+The main idea was to repeat the process of developing a scheduler algorithm, but instead of a _First Come First Served_ approach, the algorithm to be developed would have to be **the most effective possible in terms of maximizing the preferences of the resources availabilities**.
+
+## 3.1. How the algorithm works
+
+### 3.1.1. Dependent and independent vivas separation
+
+The primary step is to divide the vivas into groups to optimize the calculation. It is straightforward to allocate the best time for independent vivas, as we only need to identify the possible intervals and choose the one with the highest preference, given that there are no dependencies. However, it is crucial to group vivas with dependencies together. For these dependent groups, we cannot determine the optimal allocation in isolation, instead, we need to consider the group as a whole.
+
+A group is formed if there are direct dependencies, e.g., VivaA and VivaB both requiring Resource1. Additionally, indirect dependencies are also considered, e.g., if VivaA has a direct dependency with VivaB, and VivaB has a direct dependency with VivaC, even though VivaA does not have a direct dependency with VivaC, all three vivas would be grouped together.
+
+The logic behind this is to iterate over all vivas and identify those with direct dependencies. After identifying these dependencies, we merge the groups of directly dependent vivas into one group, which includes the viva that is being iterated itself.
+
+Analyzing the image below, we can see the vivas information represented on the left. We observe that V1 has a direct dependency with V2 through R1 and R2, and with V4 through R1. Additionally, V2 and V4 have a direct dependency through R1. Finally, V3 has a dependency with V2 through R4. Therefore, given this input of vivas, we have one group, as all of them have direct or indirect dependencies.
+
+![alt text](./imgs/ms03-image-1.png)
+
+
+
+### 3.1.2. Find dependent vivas disputed intervals
+
+The second part of the algorithm aims to determine overlapping time intervals **for a list of dependent Vivas**. Each `Viva` is associated with a list of possible time intervals. Next, we present a detailed breakdown of the function and its inner workings:
+
+We start by iterating through the `vivasWithIntervals` list. For each Viva, we iterate through its `timeIntervals`. Then, all unique start and end times from these intervals are collected into a Set. After that, we convert the set of times to a list, sort it and use the sorted times **to create pairs of start and end times**.
+
+The inner function `findIntervalsBasedOnTimesThatMatchesViva` filters intervals to find those that are "inner" intervals within any of the `vivaIntervals`.
+
+The final output is a list of tuples, each containing a Viva and the list of disputed intervals for that Viva.
+
+**Example:**
+
+![alt text](./imgs/findDisputedIntervalsExample.png)
+
+In this example, we find that V1, V2, V3, and V4 all share some resources, so they are treated as a group. After we define the group, we then need to find the "inner" intervals that are composed by the `starts` and `ends` of the viva's availabilities.
+
+Finally, we have a `List` of tuples composed by `(Viva, List(TimeInterval))`, as shown below:
+
+```java
+List(
+  (V1, List(int0, int1)),
+  (V2, List(int1, int2)),
+  (V3, List(int0, int1, int3)),
+  (V4, List(int0, int1, int2, int3))
+)
+```
+
+
+
+More specifically:
+
+```java
+List(
+  (V1, List("09:00-09:50", "09:50-10:00")),
+  (V2, List("09:50-10:00", "10:00-11:00")),
+  (V3, List("09:00-09:50", "09:50-10:00", "11:00-12:00")),
+  (V4, List("09:00-09:50", "09:50-10:00", "10:00-11:00", "11:00-12:00"))
+)
+```
+
+The next step of the algorithm is to find the *intra-viva combinations* **for each viva**.
+
+### 3.1.3. Intra-viva combinations
+
+After identifying the disputed intervals for each viva, the next step in the algorithm is to generate valid combinations 
+of these intervals. A combination is considered valid if the intervals form a continuous block and the total duration meets 
+or exceeds the minimum required duration for the viva. Referring to the provided image, the input consists of a list of 
+disputed intervals for each viva. For example, V1 has intervals **[int0,int1]**, V2 has intervals **[int1,int2]**, V3 has intervals
+**[int0,int1,int3]**, and V4 has intervals **[int0,int1,int2,int3]**. The output involves generating combinations for each viva 
+such that they form continuous intervals and satisfy the minimum duration requirement. For instance, the valid combinations 
+for V1 are **[int0,int1]**, for V2 they are **[int1,int2]**, and for V3 they include **[int0,int1]** and **[int3]**. V4 
+has a more complex set of combinations such as **[int0,int1]**, **[int0,int1,int2]**,  **[int0,int1,int2,int3]**, 
+**[int1,int2]**, **[int1,int2,int3]**, **[int2]**, **[int2,int3]**, and **[int3]**.
+
+![](imgs/intravivas.png)
+
+The next phase of the algorithm focuses on combining each combination of intervals from one viva with the combinations 
+from the other vivas. 
+
+### 3.1.4. Inter-viva combinations
+
+#### 3.1.4.1. Combinations algorithm
+
+As previously explained, this phase of the algorithm focuses on combining each intra-viva combination to create all possible 
+scheduling options. To achieve this, we construct trees where each node accumulates combinations from the previous one until 
+reaching the leaves, where complete schedule options are located. Using the following image as an example, the tree structure starts with initial combinations and expands by adding combinations 
+from other vivas at each level. This process continues until the leaves, representing fully formed schedules, are reached.
+
+![](imgs/combalgo.png)
+
+However, calculating all possible schedule options can lead to a combinatorial explosion, making it unrealistic to explore 
+every possibility. To manage this, each node is validated as the tree is built. If a node is deemed invalid, that path is not 
+considered further. Despite this, validating each node in large trees with thousands of nodes can be computationally expensive. 
+Therefore, not only are invalid nodes excluded, but some valid ones are also pruned to reduce the search space.
+This pruning strategy, while effective in managing computational load, comes with a trade-off: it may exclude nodes that 
+could lead to valid schedules, potentially resulting in cases where the algorithm fails to find a valid schedule because 
+the necessary nodes were pruned early in the process. Since each node is validated, the function that checks if a node 
+(combination) is valid returns a scheduling option when the node is valid. This means that the scheduling options are 
+calculated at the leaf nodes, and the output of this stage is a collection of all valid schedule options found (viva, interval).
+
+#### 3.1.4.2. Validate combinations (tree nodes)
+
+Validating a combination involves attempting to create a feasible allocation for that combination. If the allocation is 
+not possible, the combination is deemed invalid. Allocation entails defining an interval with the duration of the viva 
+presentation within the assigned intervals for the viva and ensuring no conflicting viva occupies the same interval. For 
+example, consider the given combination: **[(V3,[int0,int1]),(V2,[int1,int2]),(V1,[int0,int1])]** We must ensure that 
+viva 1 and viva 2 do not intersect on interval 1 since they share that interval and resources.
+
+The scheduling algorithm for the combination follows these steps:
+
+**Ordering Vivas**: Vivas are ordered based on two criteria. First, they are sorted in descending order based on the earliest 
+interval in the combination. If two vivas share the same earliest interval, the one with fewer intervals comes first.
+
+**Allocating Intervals**: We allocate each viva by iterating through its intervals from right to left until finding an interval 
+where another viva, sharing resources, intersects. If such an interval is found, we allocate from that point and check if 
+the end of the outer interval is within the assigned intervals for the viva. If no other vivas are found that share resources 
+along the way, we allocate at the earliest possible interval.
+
+![](./imgs/validateNode.png)
+
+### 3.1.5. Choosing optimized allocation
+
+After determining all possible allocations, the next step is to choose the optimal one. The logic for this is straightforward: we iterate over all the allocations within the group and select the most optimized option.
+
+## 3.2. Tests
+
+### 3.2.1. Test cases and strategy
+
+For this milestone the performed tests highly rely on the provided files for the `assessment 03` evaluation, and also on the PBT that was done on the previous milestone. Additionally, we did some unit tests and functional tests.
+
+#### 3.2.1.1. Unit tests
+
+For the unit tests, we focused on the auxiliary functions to ensure that the major functions receive correct information, minimizing the possibilities of errors. We conducted tests for finding the disputed intervals, grouping the vivas into independent and dependent groups, and the results of the intra-viva combinations.
+
+#### 3.2.1.2. Functional testing
+
+Due to the complexity of this cases, and to time constrains we created a small portion of `.xml` files, just one.
+
+#### 3.2.1.3. Property based testing
+
+To increase confidence in the results, we executed all the property-based tests on the new algorithm. The tests were expected to fail for the MS01 algorithm but pass for the new MS03 algorithm. This is exactly what happened. Running the following code:
+
+
+
+```scala
+test("Property-based test for ScheduleService - MS01"):
+  val props = new ScheduleServiceProperties(execScheduleMS01)
+  props.check()
+
+test("Property-based test for ScheduleService - MS03 "):
+  val props = new ScheduleServiceProperties(execScheduleMS03)
+  props.check()
+```
+
+demonstrates that properties fail in MS01 due to the constrains of FCFS, whereas all properties pass successfully in MS03.
+
+So, we conclude that the MS03 complies with the following properties:
+
+-   The schedule's vivas resource cannot overlap with another schedule viva
+-   Each viva's schedule duration is equal to the agenda's viva duration
+-   Each schedule viva's info must always be equals to each corresponding agenda viva's info
+-   Schedule total preference must always be equals to the sum of each scheduled viva's preference
+-   Schedule total preference must always be equals to the sum of all agenda viva's resource's preference
+-   The number of scheduled vivas must be equals to the agenda's vivas
+
+#### 3.2.1.4. Improvements compared to MS01
+
+Additionally, we generated schedules for vivas based on the MS01 files to verify if there are cases where the total preference increases. We created a folder named `ms03_vs_01` and ran the MS03 algorithm with the MS01 files. We compared the output files ending in `_outDiff.xml`, identifying cases where the preference increased, such as the following example:
+
+> MS01 Execution
+
+```xml
+<schedule xsi:noNamespaceSchemaLocation="../../schedule.xsd" totalPreference="54" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+...
+</schedule>
+```
+
+> MS03 Execution
+
+```xml
+<schedule xsi:noNamespaceSchemaLocation="../../schedule.xsd" totalPreference="94" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+...
+
+</schedule>
 ```

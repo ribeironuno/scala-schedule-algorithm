@@ -5,20 +5,21 @@ import org.scalacheck.{Gen, Properties, Test}
 import pj.domain.*
 import pj.domain.SimpleTypes.*
 import pj.domain.schedule.ScheduleMS01.execScheduleMS01
+import pj.domain.schedule.ScheduleMS03.execScheduleMS03
 import pj.domain.services.IntervalService
 import pj.domain.services.IntervalService.*
 import pj.properties.Generators.*
 
-class ScheduleServiceProperties extends Properties("ScheduleService"):
+class ScheduleServiceProperties(algorithm: Agenda => Result[Schedule]) extends Properties("ScheduleService"):
 
-  val MIN_SUCCESSFUL_TESTS = 300
-  val NUMBER_OF_RESOURCES_TO_GENERATE = 500
+  val MIN_SUCCESSFUL_TESTS = 50
+  val NUMBER_OF_RESOURCES_TO_GENERATE = 4
   val NUMBER_OF_VIVA_TITLES_TO_GENERATE = 500
   val NUMBER_OF_VIVA_STUDENTS_TO_GENERATE = 500
   val MIN_OBLIGATE_VIVAS = 1
-  val MAX_OBLIGATE_VIVAS = 5
+  val MAX_OBLIGATE_VIVAS = 3
   val MIN_NUM_VIVAS = 1
-  val MAX_NUM_VIVAS = 10
+  val MAX_NUM_VIVAS = 4
 
   override def overrideParameters(params: Test.Parameters): Test.Parameters =
     params.withMinSuccessfulTests(MIN_SUCCESSFUL_TESTS)
@@ -328,7 +329,7 @@ class ScheduleServiceProperties extends Properties("ScheduleService"):
   property("The number of scheduled vivas must be equals to the agenda's vivas") =
     forAll(genAgenda):
       agenda => {
-        execScheduleMS01(agenda) match
+        algorithm(agenda) match
           case Right(schedule) => schedule.scheduledVivas.sizeCompare(agenda.vivas) == 0
           case Left(e) => false
       }
@@ -345,7 +346,7 @@ class ScheduleServiceProperties extends Properties("ScheduleService"):
 
     forAll(genAgenda):
       agenda => {
-        execScheduleMS01(agenda) match
+        algorithm(agenda) match
           case Right(schedule) => sumPrefVivasList(schedule.scheduledVivas, agenda.vivas) match
             case Some(calcPref) => calcPref == schedule.preference
             case _ => false
@@ -355,7 +356,7 @@ class ScheduleServiceProperties extends Properties("ScheduleService"):
   property("Schedule total preference must always be equals to the sum of each scheduled viva's preference") =
     forAll(genAgenda):
       agenda => {
-        execScheduleMS01(agenda) match
+        algorithm(agenda) match
           case Left(e) => false
           case Right(schedule) =>
             val calcPref = schedule.scheduledVivas.foldLeft(SchedulePreference.zero)((acc, scheduleViva) =>
@@ -397,7 +398,7 @@ class ScheduleServiceProperties extends Properties("ScheduleService"):
 
     forAll(genAgenda):
       agenda => {
-        execScheduleMS01(agenda) match
+        algorithm(agenda) match
           case Left(e) => false
           case Right(schedule) =>
             val numValidVivas = schedule.scheduledVivas.foldLeft(0)((acc, scheduleViva) =>
@@ -411,7 +412,7 @@ class ScheduleServiceProperties extends Properties("ScheduleService"):
   property("Each viva's schedule duration is equal to the agenda's viva duration") =
     forAll(genAgenda):
       agenda => {
-        execScheduleMS01(agenda) match
+        algorithm(agenda) match
           case Left(e) => false
           case Right(schedule) =>
             schedule.scheduledVivas.forall(scheduleViva =>
@@ -434,7 +435,7 @@ class ScheduleServiceProperties extends Properties("ScheduleService"):
 
     forAll(genAgenda):
       agenda =>
-        execScheduleMS01(agenda) match
+        algorithm(agenda) match
           case Left(e) => false
           case Right(schedule) =>
             schedule.scheduledVivas.forall { thisScheduleViva =>

@@ -11,6 +11,7 @@ enum DomainError:
   case InvalidTeacherAvailability(error: String)
   case InvalidExternalAvailability(error: String)
   case InvalidTimeInterval(error: String)
+  case IntervalConflict
   case InvalidVivaTitle(error: String)
   case InvalidVivaStudent(error: String)
   case InvalidVivaJuryConstitution(error: String)
