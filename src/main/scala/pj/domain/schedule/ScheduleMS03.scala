@@ -39,7 +39,7 @@ object ScheduleMS03 extends Schedule:
    * @return a Result with a domain error or the Schedule
    */
   def execScheduleMS03(agenda: Agenda): Result[ScheduleDomain] =
-  // obtains all the tuples that tracks the possible availabilities to each viva -> (Viva, List[Availability])
+    // obtains all the tuples that tracks the possible availabilities to each viva -> (Viva, List[Availability])
     transformAgendaIntoVivasWithPossibleAvailabilities(agenda) match
       case Left(e) => Left(e)
       case Right(vivasAvailabilities) =>
@@ -269,7 +269,7 @@ object ScheduleMS03 extends Schedule:
               case _ => acc
           })
 
-          combine(tail, validCombinations, allocations)
+          combine(tail, validCombinations.take(40000), allocations)
 
     combine(space, List(List()), List(List()))._2
 

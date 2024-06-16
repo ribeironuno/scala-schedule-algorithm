@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding="UTF-8"?>
-<agenda 
-xsi:noNamespaceSchemaLocation="../../agenda.xsd" duration="01:30:00" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+<agenda
+        xsi:noNamespaceSchemaLocation="../../agenda.xsd" duration="01:30:00" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
     <vivas>
         <viva student="Student001" title="Student001">
             <president id="T001"/>
