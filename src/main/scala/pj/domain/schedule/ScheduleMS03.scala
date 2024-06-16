@@ -6,7 +6,6 @@ import pj.domain.services.IntervalService.isInnerInterval
 import pj.domain.services.ListService.sequence
 import pj.domain.services.ResourcesService.{vivaJuryToResourceIdList, vivaJuryToResourceList}
 import pj.domain.services.ScheduleService.*
-import pj.domain.services.ResourcesService.vivaJuryToResourceIdList
 import pj.domain.services.ScheduleService.{addVivasToGroups, mergeGroups, parseAvailabilityAgenda, vivasThatHasDirectDependencies}
 import pj.domain.xml.{DomainToXML, XMLToDomain}
 import pj.domain.{Agenda, AvailabilityAgenda, AvailabilitySchedule, DomainError, Result, ScheduleViva, TimeInterval, Viva, Schedule as ScheduleDomain}
@@ -39,7 +38,7 @@ object ScheduleMS03 extends Schedule:
    * @return a Result with a domain error or the Schedule
    */
   def execScheduleMS03(agenda: Agenda): Result[ScheduleDomain] =
-  // obtains all the tuples that tracks the possible availabilities to each viva -> (Viva, List[Availability])
+    // obtains all the tuples that tracks the possible availabilities to each viva -> (Viva, List[Availability])
     transformAgendaIntoVivasWithPossibleAvailabilities(agenda) match
       case Left(e) => Left(e)
       case Right(vivasAvailabilities) =>
@@ -60,7 +59,7 @@ object ScheduleMS03 extends Schedule:
 
           val intraVivaCombinations = intraVivaCombine(disputedIntervals, agenda.duration)
 
-          val interVivaCombinations = ???
+          val interVivaCombinations = interVivaCombine(intraVivaCombinations, agenda.duration)
 
           scheduleVivasAcc
         }
@@ -242,27 +241,33 @@ object ScheduleMS03 extends Schedule:
     vivas.foldLeft(List[(Viva, List[List[TimeInterval]])]())((acc, e) =>
       (e._1, combine(e._2, List[List[TimeInterval]]()).map(_.reverse).reverse) :: acc)
 
-  def interVivaCombine(space: List[(Viva, List[List[TimeInterval]])], duration: VivaDuration): List[List[(Viva, List[TimeInterval])]] =
+  def interVivaCombine(space: List[(Viva, List[List[TimeInterval]])], duration: VivaDuration): List[List[(Viva, TimeInterval)]] =
 
     @tailrec
-    def combine(space: List[(Viva, List[List[TimeInterval]])], acc: List[List[(Viva, List[TimeInterval])]]):
-    List[List[(Viva, List[TimeInterval])]] =
+    def combine(space: List[(Viva, List[List[TimeInterval]])], acc: List[List[(Viva, List[TimeInterval])]], resultAllocation: List[List[(Viva, TimeInterval)]]):
+    (List[List[(Viva, List[TimeInterval])]], List[List[(Viva, TimeInterval)]]) =
 
       space match
-        case Nil => acc
+        case Nil => (acc, resultAllocation)
         case head :: tail =>
           val newAcc = head._2.flatMap(interval => acc.map(comb => (head._1, interval) :: comb))
 
-          // falta ordenar a combinação
-          val validCombinations = newAcc.filter(c => {
-            allocateCombination(c, Map(), duration, Left(DomainError.IntervalConflict)) match
-              case Right(_) => true
-              case _ => false
+          val (validCombinations, allocations) = newAcc.foldLeft((List[List[(Viva, List[TimeInterval])]](), List[List[(Viva, TimeInterval)]]()))((acc, e) => {
+            val sortedCombElements = e.sortBy(combElm => (combElm._2.headOption, combElm._2.size))(
+              Ordering.Tuple2(
+                Ordering.Option(Ordering.fromLessThan((x: TimeInterval, y: TimeInterval) => x < y)),
+                Ordering.Int
+              )
+            )
+
+            allocateCombination(sortedCombElements, Map(), duration, Right(List())) match
+              case Right(allocation) => (e :: acc._1, allocation :: acc._2)
+              case _ => acc
           })
 
-          combine(tail, validCombinations)
+          combine(tail, validCombinations, allocations)
 
-    combine(space, List(List()))
+    combine(space, List(List()), List(List()))._2
 
   @tailrec
   def allocateCombination(combinationElements: List[(Viva, List[TimeInterval])],
@@ -271,7 +276,7 @@ object ScheduleMS03 extends Schedule:
                           result: Result[List[(Viva, TimeInterval)]]): Result[List[(Viva, TimeInterval)]] =
 
     combinationElements match
-      case Nil => result
+      case Nil => Left(DomainError.IntervalConflict)
 
       case head :: Nil =>
         allocateViva(head, searchTable, duration)._2.fold(_ => Left(DomainError.IntervalConflict), interval => {
@@ -328,7 +333,7 @@ object ScheduleMS03 extends Schedule:
 
       def intervalIsValid(allocatedInterval: TimeInterval) =
         viva._2.reverse.headOption.fold(Left(DomainError.IntervalConflict))(latestAvailableInt => {
-          if (allocatedInterval.end.isBefore(latestAvailableInt.end))
+          if (allocatedInterval.end.isBefore(latestAvailableInt.end) || allocatedInterval.end.isEqual(latestAvailableInt.end))
             Right(allocatedInterval)
           else
             Left(DomainError.IntervalConflict)
