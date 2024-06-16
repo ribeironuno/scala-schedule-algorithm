@@ -576,7 +576,61 @@ The next step of the algorithm is to find the *intra-viva combinations* **for ea
 
 ### 3.1.3. Intra-viva combinations
 
+After identifying the disputed intervals for each viva, the next step in the algorithm is to generate valid combinations 
+of these intervals. A combination is considered valid if the intervals form a continuous block and the total duration meets 
+or exceeds the minimum required duration for the viva. Referring to the provided image, the input consists of a list of 
+disputed intervals for each viva. For example, V1 has intervals **[int0,int1]**, V2 has intervals **[int1,int2]**, V3 has intervals
+**[int0,int1,int3]**, and V4 has intervals **[int0,int1,int2,int3]**. The output involves generating combinations for each viva 
+such that they form continuous intervals and satisfy the minimum duration requirement. For instance, the valid combinations 
+for V1 are **[int0,int1]**, for V2 they are **[int1,int2]**, and for V3 they include **[int0,int1]** and **[int3]**. V4 
+has a more complex set of combinations such as **[int0,int1]**, **[int0,int1,int2]**,  **[int0,int1,int2,int3]**, 
+**[int1,int2]**, **[int1,int2,int3]**, **[int2]**, **[int2,int3]**, and **[int3]**.
+
+![](imgs/intravivas.png)
+
+The next phase of the algorithm focuses on combining each combination of intervals from one viva with the combinations 
+from the other vivas. 
+
 ### 3.1.4. Inter-viva combinations
+
+#### Combinations algorithm
+
+As previously explained, this phase of the algorithm focuses on combining each intra-viva combination to create all possible 
+scheduling options. To achieve this, we construct trees where each node accumulates combinations from the previous one until 
+reaching the leaves, where complete schedule options are located. Using the following image as an example, the tree structure starts with initial combinations and expands by adding combinations 
+from other vivas at each level. This process continues until the leaves, representing fully formed schedules, are reached.
+
+![](imgs/combalgo.png)
+
+However, calculating all possible schedule options can lead to a combinatorial explosion, making it unrealistic to explore 
+every possibility. To manage this, each node is validated as the tree is built. If a node is deemed invalid, that path is not 
+considered further. Despite this, validating each node in large trees with thousands of nodes can be computationally expensive. 
+Therefore, not only are invalid nodes excluded, but some valid ones are also pruned to reduce the search space.
+This pruning strategy, while effective in managing computational load, comes with a trade-off: it may exclude nodes that 
+could lead to valid schedules, potentially resulting in cases where the algorithm fails to find a valid schedule because 
+the necessary nodes were pruned early in the process. Since each node is validated, the function that checks if a node 
+(combination) is valid returns a scheduling option when the node is valid. This means that the scheduling options are 
+calculated at the leaf nodes, and the output of this stage is a collection of all valid schedule options found (viva, interval).
+
+#### Validate combinations (tree nodes)
+
+Validating a combination involves attempting to create a feasible allocation for that combination. If the allocation is 
+not possible, the combination is deemed invalid. Allocation entails defining an interval with the duration of the viva 
+presentation within the assigned intervals for the viva and ensuring no conflicting viva occupies the same interval. For 
+example, consider the given combination: **[(V3,[int0,int1]),(V2,[int1,int2]),(V1,[int0,int1])]** We must ensure that 
+viva 1 and viva 2 do not intersect on interval 1 since they share that interval and resources.
+
+The scheduling algorithm for the combination follows these steps:
+
+**Ordering Vivas**: Vivas are ordered based on two criteria. First, they are sorted in descending order based on the earliest 
+interval in the combination. If two vivas share the same earliest interval, the one with fewer intervals comes first.
+
+**Allocating Intervals**: We allocate each viva by iterating through its intervals from right to left until finding an interval 
+where another viva, sharing resources, intersects. If such an interval is found, we allocate from that point and check if 
+the end of the outer interval is within the assigned intervals for the viva. If no other vivas are found that share resources 
+along the way, we allocate at the earliest possible interval.
+
+![](./imgs/validateNode.png)
 
 ### 3.1.5. Vivas scheduling
 
