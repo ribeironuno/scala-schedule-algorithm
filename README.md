@@ -8,7 +8,7 @@
 
 <h1> Index </h1>
 
-- [1. Executive Summary - Milestone 1](#1-executive-summary---milestone-1)
+- [1. Milestone 1](#1-milestone-1)
   - [1.1. Domain](#11-domain)
     - [1.1.1. Domain Constraints](#111-domain-constraints)
   - [1.2. Algorithm](#12-algorithm)
@@ -19,24 +19,27 @@
       - [1.3.2.1. Unit Tests](#1321-unit-tests)
       - [1.3.2.2. Functional Tests](#1322-functional-tests)
     - [1.3.3. Tests results](#133-tests-results)
-- [2. Executive Summary - Milestone 2](#2-executive-summary---milestone-2)
+- [2. Milestone 2](#2-milestone-2)
   - [2.1. Approach](#21-approach)
   - [2.2. Generators](#22-generators)
     - [2.2.1. Resource allocation](#221-resource-allocation)
   - [2.3. Properties](#23-properties)
   - [2.4. Observations](#24-observations)
-- [3. Executive Summary - Milestone 3](#3-executive-summary---milestone-3)
+- [3. Milestone 3](#3-milestone-3)
   - [3.1. How the algorithm works](#31-how-the-algorithm-works)
     - [3.1.1. Dependent and independent vivas separation](#311-dependent-and-independent-vivas-separation)
     - [3.1.2. Find dependent vivas disputed intervals](#312-find-dependent-vivas-disputed-intervals)
     - [3.1.3. Intra-viva combinations](#313-intra-viva-combinations)
     - [3.1.4. Inter-viva combinations](#314-inter-viva-combinations)
-    - [3.1.5. Vivas scheduling](#315-vivas-scheduling)
+    - [3.1.5. Choosing optimized allocation](#315-choosing-optimized-allocation)
   - [3.2. Tests](#32-tests)
     - [3.2.1. Test cases and strategy](#321-test-cases-and-strategy)
-    - [3.2.2. Tests results](#322-tests-results)
+      - [Unit tests](#unit-tests)
+      - [Functional testing](#functional-testing)
+      - [Property based testing](#property-based-testing)
+      - [Improvements compared to MS01](#improvements-compared-to-ms01)
 
-# 1. Executive Summary - Milestone 1
+# 1. Milestone 1
 
 ## 1.1. Domain
 
@@ -274,7 +277,7 @@ To further validate our algorithm, functional tests were conducted using XML inp
 
 During the course of developing the vivas scheduling project, we encountered and resolved several bugs, thanks to our rigorous testing regime. Despite these challenges, **all 128 tests conducted across both unit and functional testing phases were successful**. This flawless execution of tests not only reaffirms the reliability of our domain but also validates the effectiveness of our scheduling algorithm.
 
-# 2. Executive Summary - Milestone 2
+# 2. Milestone 2
 
 ## 2.1. Approach
 
@@ -524,15 +527,25 @@ Also, for a more interactive and maintainable way to adjust the range of the gen
   val EXTRA_AVAILABILITIES_MAX = 5
 ```
 
-# 3. Executive Summary - Milestone 3
+# 3. Milestone 3
 
-For this milestone, the requirement was to develop a new algorithm that is more effective is terms of achieving the scheduled vivas **with a higher total preference value**. 
+For this milestone, the requirement was to develop a new algorithm that is more effective is terms of achieving the scheduled vivas **with a higher total preference value**.
 
-The main idea was to repeat the process of developing a scheduler algorithm, but instead of a *First Come First Served* approach, the algorithm to be developed would have to be **the most effective possible in terms of maximizing the preferences of the resources availabilities**. 
+The main idea was to repeat the process of developing a scheduler algorithm, but instead of a _First Come First Served_ approach, the algorithm to be developed would have to be **the most effective possible in terms of maximizing the preferences of the resources availabilities**.
 
 ## 3.1. How the algorithm works
 
 ### 3.1.1. Dependent and independent vivas separation
+
+The primary step is to divide the vivas into groups to optimize the calculation. It is straightforward to allocate the best time for independent vivas, as we only need to identify the possible intervals and choose the one with the highest preference, given that there are no dependencies. However, it is crucial to group vivas with dependencies together. For these dependent groups, we cannot determine the optimal allocation in isolation, instead, we need to consider the group as a whole.
+
+A group is formed if there are direct dependencies, e.g., VivaA and VivaB both requiring Resource1. Additionally, indirect dependencies are also considered, e.g., if VivaA has a direct dependency with VivaB, and VivaB has a direct dependency with VivaC, even though VivaA does not have a direct dependency with VivaC, all three vivas would be grouped together.
+
+The logic behind this is to iterate over all vivas and identify those with direct dependencies. After identifying these dependencies, we merge the groups of directly dependent vivas into one group, which includes the viva that is being iterated itself.
+
+Analyzing the image below, we can see the vivas information represented on the left. We observe that V1 has a direct dependency with V2 through R1 and R2, and with V4 through R1. Additionally, V2 and V4 have a direct dependency through R1. Finally, V3 has a dependency with V2 through R4. Therefore, given this input of vivas, we have one group, as all of them have direct or indirect dependencies.
+
+![alt text](./imgs/ms03-image-1.png)
 
 ### 3.1.2. Find dependent vivas disputed intervals
 
@@ -552,14 +565,66 @@ The final output is a list of tuples, each containing a Viva and the list of dis
 
 ### 3.1.4. Inter-viva combinations
 
-### 3.1.5. Vivas scheduling
+### 3.1.5. Choosing optimized allocation
+
+After determining all possible allocations, the next step is to choose the optimal one. The logic for this is straightforward: we iterate over all the allocations within the group and select the most optimized option.
 
 ## 3.2. Tests
 
 ### 3.2.1. Test cases and strategy
 
-For this milestone the performed tests highly rely on the provided files for the `assessment 03` evaluation.
+For this milestone the performed tests highly rely on the provided files for the `assessment 03` evaluation, and also on the PBT that was done on the previous milestone. Additionally, we did some unit tests and functional tests.
 
-We take these files as a rule of thumb to validate the accuracy of the algorithm and to ensure its credibility. In addition to these tests, unit tests for the scheduler algorithm functions were created to validate its behavior deeply. 
+#### Unit tests
 
-### 3.2.2. Tests results
+For the unit tests, we focused on the auxiliary functions to ensure that the major functions receive correct information, minimizing the possibilities of errors. We conducted tests for finding the disputed intervals, grouping the vivas into independent and dependent groups, and the results of the intra-viva combinations.
+
+#### Functional testing
+
+Due to the complexity of this cases, and to time constrains we created a small portion of `.xml` files, just one.
+
+#### Property based testing
+
+To increase confidence in the results, we executed all the property-based tests on the new algorithm. The tests were expected to fail for the MS01 algorithm but pass for the new MS03 algorithm. This is exactly what happened. Running the following code:
+
+```scala
+test("Property-based test for ScheduleService - MS01"):
+  val props = new ScheduleServiceProperties(execScheduleMS01)
+  props.check()
+
+test("Property-based test for ScheduleService - MS03 "):
+  val props = new ScheduleServiceProperties(execScheduleMS03)
+  props.check()
+```
+
+demonstrates that properties fail in MS01 due to the constrains of FCFS, whereas all properties pass successfully in MS03.
+
+So, we conclude that the MS03 complies with the following properties:
+
+-   The schedule's vivas resource cannot overlap with another schedule viva
+-   Each viva's schedule duration is equal to the agenda's viva duration
+-   Each schedule viva's info must always be equals to each corresponding agenda viva's info
+-   Schedule total preference must always be equals to the sum of each scheduled viva's preference
+-   Schedule total preference must always be equals to the sum of all agenda viva's resource's preference
+-   The number of scheduled vivas must be equals to the agenda's vivas
+
+#### Improvements compared to MS01
+
+Additionally, we generated schedules for vivas based on the MS01 files to verify if there are cases where the total preference increases. We created a folder named `ms03_vs_01` and ran the MS03 algorithm with the MS01 files. We compared the output files ending in `_outDiff.xml`, identifying cases where the preference increased, such as the following example:
+
+> MS01 Execution
+
+```xml
+<schedule xsi:noNamespaceSchemaLocation="../../schedule.xsd" totalPreference="54" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+...
+</schedule>
+```
+
+> MS03 Execution
+
+```xml
+<schedule xsi:noNamespaceSchemaLocation="../../schedule.xsd" totalPreference="94" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+...
+
+</schedule>
+```

@@ -57,13 +57,3 @@ class ScheduleMS03Test extends AnyFunSuite:
 
   test("valid schedule 1"):
     execValid("valid_sample01")
-
-  test("valid schedule 2"):
-    execValid("valid_sample02")
-
-  test("valid schedule 3"):
-    execValid("valid_sample03")
-
-  test("valid schedule 4"):
-    execValid("valid_sample04")
-
