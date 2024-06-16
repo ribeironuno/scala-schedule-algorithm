@@ -548,6 +548,32 @@ The final output is a list of tuples, each containing a Viva and the list of dis
 
 ![alt text](./imgs/findDisputedIntervalsExample.png)
 
+In this example, we find that V1, V2, V3, and V4 all share some resources, so they are treated as a group. After we define the group, we then need to find the "inner" intervals that are composed by the `starts` and `ends` of the viva's availabilities.
+
+Finally, we have a `List` of tuples composed by `(Viva, List(TimeInterval))`, as shown below:
+
+```java
+List(
+  (V1, List(int0, int1)),
+  (V2, List(int1, int2)),
+  (V3, List(int0, int1, int3)),
+  (V4, List(int0, int1, int2, int3))
+)
+```
+
+More specifically:
+
+```java
+List(
+  (V1, List("09:00-09:50", "09:50-10:00")),
+  (V2, List("09:50-10:00", "10:00-11:00")),
+  (V3, List("09:00-09:50", "09:50-10:00", "11:00-12:00")),
+  (V4, List("09:00-09:50", "09:50-10:00", "10:00-11:00", "11:00-12:00"))
+)
+```
+
+The next step of the algorithm is to find the *intra-viva combinations* **for each viva**.
+
 ### 3.1.3. Intra-viva combinations
 
 ### 3.1.4. Inter-viva combinations
