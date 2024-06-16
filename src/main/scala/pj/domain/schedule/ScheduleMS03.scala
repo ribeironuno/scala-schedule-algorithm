@@ -2,8 +2,8 @@ package pj.domain.schedule
 
 import pj.domain.SimpleTypes.*
 import pj.domain.services.IntervalService
-import pj.domain.services.IntervalService.isInnerInterval
-import pj.domain.services.ListService.sequence
+import pj.domain.services.IntervalService.{intervalsOverlap, isInnerInterval}
+import pj.domain.services.ListService.{sequence, sortList}
 import pj.domain.services.ResourcesService.{vivaJuryToResourceIdList, vivaJuryToResourceList}
 import pj.domain.services.ScheduleService.*
 import pj.domain.services.ScheduleService.{addVivasToGroups, mergeGroups, parseAvailabilityAgenda, vivasThatHasDirectDependencies}
@@ -11,6 +11,7 @@ import pj.domain.xml.{DomainToXML, XMLToDomain}
 import pj.domain.{Agenda, AvailabilityAgenda, AvailabilitySchedule, DomainError, Result, ScheduleViva, TimeInterval, Viva, Schedule as ScheduleDomain}
 
 import scala.annotation.tailrec
+import scala.collection.immutable.List
 import scala.xml.Elem
 
 object ScheduleMS03 extends Schedule:
@@ -38,7 +39,7 @@ object ScheduleMS03 extends Schedule:
    * @return a Result with a domain error or the Schedule
    */
   def execScheduleMS03(agenda: Agenda): Result[ScheduleDomain] =
-    // obtains all the tuples that tracks the possible availabilities to each viva -> (Viva, List[Availability])
+  // obtains all the tuples that tracks the possible availabilities to each viva -> (Viva, List[Availability])
     transformAgendaIntoVivasWithPossibleAvailabilities(agenda) match
       case Left(e) => Left(e)
       case Right(vivasAvailabilities) =>
@@ -61,11 +62,14 @@ object ScheduleMS03 extends Schedule:
 
           val interVivaCombinations = interVivaCombine(intraVivaCombinations, agenda.duration)
 
-          scheduleVivasAcc
+          val optimizedScheduledCombination = getBestAllocation(vivasAvailabilities, interVivaCombinations)
+
+          scheduleVivasAcc ::: optimizedScheduledCombination
         }
 
         val totalOptimizedScheduleVivas = independentOptimizedScheduleVivas ::: dependentOptimizedScheduleVivas
-        val totalPreference: SchedulePreference = ???
+        val totalPreference: SchedulePreference = totalOptimizedScheduleVivas.map(s => s.aSchedule.preference)
+          .foldLeft(SchedulePreference.zero) { (acc, value) => acc + value }
         ScheduleDomain.from(totalOptimizedScheduleVivas, totalPreference)
 
   /**
@@ -142,12 +146,12 @@ object ScheduleMS03 extends Schedule:
    * @param agenda the target agenda
    * @return list that maps (Viva, respective possible availabilities)
    */
-  def transformAgendaIntoVivasWithPossibleAvailabilities(agenda: Agenda): Result[List[(Viva, List[AvailabilitySchedule])]] =
+  private def transformAgendaIntoVivasWithPossibleAvailabilities(agenda: Agenda): Result[List[(Viva, List[AvailabilitySchedule])]] =
 
     def transformSingleViva(viva: Viva): Result[(Viva, List[AvailabilitySchedule])] =
       // gets a list containing the list of availabilities per resource of the viva jury
       val resourceAvailabilities = vivaJuryToResourceList(viva.jury).foldLeft(List[List[AvailabilityAgenda]]()) { (acc, resource) =>
-        resource.availabilities :: acc
+        sortList(resource.availabilities) :: acc
       }
       val availabilities = resourceAvailabilities.map(r => r.map(r => parseAvailabilityAgenda(r)))
       availabilities.headOption match
@@ -358,3 +362,35 @@ object ScheduleMS03 extends Schedule:
         case _ => (searchTable, Left(DomainError.ImpossibleSchedule)) // não existem conflitos e tem intervalos mais à esquerda
 
     searchForAllocation(viva._2.reverse, Left(DomainError.ImpossibleSchedule))
+
+
+  private def getBestAllocation(vivasAgendaAvailabilities: List[(Viva, List[AvailabilitySchedule])],
+                                listOfAllocations: List[List[(Viva, TimeInterval)]]): List[ScheduleViva] =
+
+    val mapVivaToAvailabilities = vivasAgendaAvailabilities.toMap[Viva, List[AvailabilitySchedule]]
+
+    def getScheduleViva(viva: Viva, intervalChosen: TimeInterval): Option[ScheduleViva] =
+      mapVivaToAvailabilities.get(viva) match
+        case None => None
+        case Some(listAgendaAvailability) =>
+          listAgendaAvailability.find(la => intervalsOverlap(la, intervalChosen)) match
+            case None => None
+            case Some(availabilityChosen) =>
+              val newAvailability = AvailabilitySchedule(intervalChosen, availabilityChosen.preference)
+              Some(ScheduleViva(viva, newAvailability))
+
+    listOfAllocations.foldLeft((List[ScheduleViva](), SchedulePreference.zero)) { (acc, allocations) =>
+
+      val scheduleCombination = allocations.foldLeft((List[ScheduleViva](), SchedulePreference.zero)) { (innerAcc, vivaAllocation) =>
+        val viva = vivaAllocation._1
+        val timeInterval = vivaAllocation._2
+
+        getScheduleViva(viva, timeInterval) match
+          case None => innerAcc
+          case Some(scheduleViva) => (scheduleViva :: innerAcc._1, innerAcc._2 + scheduleViva.aSchedule.preference)
+      }
+
+      if scheduleCombination._2 > acc._2
+      then scheduleCombination
+      else acc
+    }._1
