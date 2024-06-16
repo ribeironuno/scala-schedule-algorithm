@@ -31,13 +31,17 @@
     - [3.1.2. Find dependent vivas disputed intervals](#312-find-dependent-vivas-disputed-intervals)
     - [3.1.3. Intra-viva combinations](#313-intra-viva-combinations)
     - [3.1.4. Inter-viva combinations](#314-inter-viva-combinations)
+      - [3.1.4.1. Combinations algorithm](#3141-combinations-algorithm)
+      - [3.1.4.2. Validate combinations (tree nodes)](#3142-validate-combinations-tree-nodes)
     - [3.1.5. Choosing optimized allocation](#315-choosing-optimized-allocation)
   - [3.2. Tests](#32-tests)
     - [3.2.1. Test cases and strategy](#321-test-cases-and-strategy)
-      - [Unit tests](#unit-tests)
-      - [Functional testing](#functional-testing)
-      - [Property based testing](#property-based-testing)
-      - [Improvements compared to MS01](#improvements-compared-to-ms01)
+      - [3.2.1.1. Unit tests](#3211-unit-tests)
+      - [3.2.1.2. Functional testing](#3212-functional-testing)
+      - [3.2.1.3. Property based testing](#3213-property-based-testing)
+      - [3.2.1.4. Improvements compared to MS01](#3214-improvements-compared-to-ms01)
+
+
 
 # 1. Milestone 1
 
@@ -98,7 +102,9 @@ For the output, it's necessary to aggregate all the preferences for each `Viva` 
 
 A crucial step in the construction of domain is to guarantee that all domain created is correct. With this in mind, smart constructors were used whenever there is a possibility of error of creating the class, given the input parameter.
 
-The logic mentioned earlier is demonstrated in the snippet below. Here, a companion object receives the parameters and creates the value, where it can be either a valid value or a domain error. Meanwhile, the `VivaJury` constructor is private to ensure that all constructions of juries came from the smart constructor
+The logic mentioned earlier is demonstrated in the snippet below. Here, a companion object receives the parameters and creates the value, where it can be either a valid value or a domain error. Meanwhile, the `VivaJury` constructor is private to ensure that all constructions of juries came from the smart constructor.
+
+
 
 ```scala
 final case class VivaJury private(president: Teacher,
@@ -215,6 +221,8 @@ process by comparing these resultant intersections with the availabilities of th
 
 ![](./imgs/algorithm-4.png)
 
+
+
 ## 1.3. Tests
 
 In Scala, a language that supports functional programming, testing takes on a particularly significant role **due to its rich type system**.
@@ -276,6 +284,8 @@ To further validate our algorithm, functional tests were conducted using XML inp
 ### 1.3.3. Tests results
 
 During the course of developing the vivas scheduling project, we encountered and resolved several bugs, thanks to our rigorous testing regime. Despite these challenges, **all 128 tests conducted across both unit and functional testing phases were successful**. This flawless execution of tests not only reaffirms the reliability of our domain but also validates the effectiveness of our scheduling algorithm.
+
+
 
 # 2. Milestone 2
 
@@ -508,6 +518,8 @@ However, to verify this, a temporary property, shown bellow, it was implemented 
       }
 ```
 
+
+
 Also, for a more interactive and maintainable way to adjust the range of the generators/properties it was created constants at the begin of the files, like shown bellow:
 
 ```scala
@@ -526,6 +538,8 @@ Also, for a more interactive and maintainable way to adjust the range of the gen
   val EXTRA_AVAILABILITIES_MIN = 1
   val EXTRA_AVAILABILITIES_MAX = 5
 ```
+
+
 
 # 3. Milestone 3
 
@@ -546,6 +560,8 @@ The logic behind this is to iterate over all vivas and identify those with direc
 Analyzing the image below, we can see the vivas information represented on the left. We observe that V1 has a direct dependency with V2 through R1 and R2, and with V4 through R1. Additionally, V2 and V4 have a direct dependency through R1. Finally, V3 has a dependency with V2 through R4. Therefore, given this input of vivas, we have one group, as all of them have direct or indirect dependencies.
 
 ![alt text](./imgs/ms03-image-1.png)
+
+
 
 ### 3.1.2. Find dependent vivas disputed intervals
 
@@ -573,6 +589,8 @@ List(
   (V4, List(int0, int1, int2, int3))
 )
 ```
+
+
 
 More specifically:
 
@@ -606,7 +624,7 @@ from the other vivas.
 
 ### 3.1.4. Inter-viva combinations
 
-#### Combinations algorithm
+#### 3.1.4.1. Combinations algorithm
 
 As previously explained, this phase of the algorithm focuses on combining each intra-viva combination to create all possible 
 scheduling options. To achieve this, we construct trees where each node accumulates combinations from the previous one until 
@@ -625,7 +643,7 @@ the necessary nodes were pruned early in the process. Since each node is validat
 (combination) is valid returns a scheduling option when the node is valid. This means that the scheduling options are 
 calculated at the leaf nodes, and the output of this stage is a collection of all valid schedule options found (viva, interval).
 
-#### Validate combinations (tree nodes)
+#### 3.1.4.2. Validate combinations (tree nodes)
 
 Validating a combination involves attempting to create a feasible allocation for that combination. If the allocation is 
 not possible, the combination is deemed invalid. Allocation entails defining an interval with the duration of the viva 
@@ -655,17 +673,19 @@ After determining all possible allocations, the next step is to choose the optim
 
 For this milestone the performed tests highly rely on the provided files for the `assessment 03` evaluation, and also on the PBT that was done on the previous milestone. Additionally, we did some unit tests and functional tests.
 
-#### Unit tests
+#### 3.2.1.1. Unit tests
 
 For the unit tests, we focused on the auxiliary functions to ensure that the major functions receive correct information, minimizing the possibilities of errors. We conducted tests for finding the disputed intervals, grouping the vivas into independent and dependent groups, and the results of the intra-viva combinations.
 
-#### Functional testing
+#### 3.2.1.2. Functional testing
 
 Due to the complexity of this cases, and to time constrains we created a small portion of `.xml` files, just one.
 
-#### Property based testing
+#### 3.2.1.3. Property based testing
 
 To increase confidence in the results, we executed all the property-based tests on the new algorithm. The tests were expected to fail for the MS01 algorithm but pass for the new MS03 algorithm. This is exactly what happened. Running the following code:
+
+
 
 ```scala
 test("Property-based test for ScheduleService - MS01"):
@@ -688,7 +708,7 @@ So, we conclude that the MS03 complies with the following properties:
 -   Schedule total preference must always be equals to the sum of all agenda viva's resource's preference
 -   The number of scheduled vivas must be equals to the agenda's vivas
 
-#### Improvements compared to MS01
+#### 3.2.1.4. Improvements compared to MS01
 
 Additionally, we generated schedules for vivas based on the MS01 files to verify if there are cases where the total preference increases. We created a folder named `ms03_vs_01` and ran the MS03 algorithm with the MS01 files. We compared the output files ending in `_outDiff.xml`, identifying cases where the preference increased, such as the following example:
 
